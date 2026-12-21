@@ -42,7 +42,7 @@
   </div>
 
   <div class="bg-white rounded-2xl border p-5">
-    <h2 class="font-extrabوب">المناديب - حظر / مديونية</h2>
+    <h2 class="font-extrabold">المناديب - حظر / مديونية</h2>
     <input id="courierSearch" placeholder="🔍 ابحث عن مندوب برقمه..." class="w-full px-3 py-2 rounded-xl border text-sm mt-3">
     <div id="couriers" class="space-y-3 mt-3 text-sm"></div>
   </div>
@@ -65,7 +65,7 @@ function esc(s){
   return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
 
-// طلبات الانضمام - زي ما هي بالظبط
+// طلبات الانضمام - زي ما هي، بس زودنا عرض المحادثة
 db.ref("wassal_join_requests").on("value", function(s){
   let box = document.getElementById("joins");
   let all = Object.values(s.val() || {});
@@ -77,7 +77,21 @@ db.ref("wassal_join_requests").on("value", function(s){
   all.reverse().forEach(function(j){
     let d = document.createElement("div");
     d.className = "p-3 border rounded-xl";
-    d.innerHTML = "<b>"+esc(j.name)+"</b> - "+esc(j.phone)+"<br><span class='text-xs'>"+esc(j.area)+" - "+esc(j.vehicle)+" - الحالة: "+esc(j.status)+"</span><div class='flex gap-2 mt-2'><button onclick=\"setJoin('"+j.phone+"','approved')\" class='flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold'>قبول ✅</button><button onclick=\"setJoin('"+j.phone+"','rejected')\" class='flex-1 py-2 rounded-xl bg-red-600 text-white font-bold'>رفض ❌</button></div><div class='flex gap-2 mt-2'><input id='msg_"+j.phone+"' placeholder='اكتب للمندوب...' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"sendJoinMsg('"+j.phone+"')\" class='px-3 py-1 bg-teal-700 text-white rounded-lg font-bold'>إرسال</button></div>";
+    // عرض رسايل المندوب - دي اللي كانت ناقصة
+    let msgs = j.messages ? Object.values(j.messages) : [];
+    let msgsHtml = "";
+    if(msgs.length){
+      msgsHtml = "<div class='bg-slate-50 border rounded-xl p-2 mt-2 text-xs max-h-32 overflow-y-auto'>";
+      msgs.forEach(function(m){
+        let who = m.sender === "courier" ? "المندوب" : "انت";
+        let cls = m.sender === "courier" ? "bg-white border" : "bg-teal-700 text-white";
+        msgsHtml += "<div class='mb-1'><b>"+who+":</b> <span class='inline-block px-2 py-1 rounded-xl "+cls+"'>"+esc(m.text)+"</span></div>";
+      });
+      msgsHtml += "</div>";
+    } else {
+      msgsHtml = "<div class='bg-slate-50 border rounded-xl p-2 mt-2 text-xs text-slate-400'>لسه مفيش رسايل</div>";
+    }
+    d.innerHTML = "<b>"+esc(j.name)+"</b> - "+esc(j.phone)+"<br><span class='text-xs'>"+esc(j.area)+" - "+esc(j.vehicle)+" - الحالة: "+esc(j.status)+"</span><div class='flex gap-2 mt-2'><button onclick=\"setJoin('"+j.phone+"','approved')\" class='flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold'>قبول ✅</button><button onclick=\"setJoin('"+j.phone+"','rejected')\" class='flex-1 py-2 rounded-xl bg-red-600 text-white font-bold'>رفض ❌</button></div>" + msgsHtml + "<div class='flex gap-2 mt-2'><input id='msg_"+j.phone+"' placeholder='اكتب للمندوب...' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"sendJoinMsg('"+j.phone+"')\" class='px-3 py-1 bg-teal-700 text-white rounded-lg font-bold'>إرسال</button></div>";
     box.appendChild(d);
   });
 });
@@ -125,12 +139,32 @@ db.ref("wassal_join_requests").on("value", function(s){
     d.className = "p-3 border rounded-xl courier-card";
     d.setAttribute("data-phone", j.phone);
     d.setAttribute("data-name", j.name || "");
-    d.innerHTML = "<b>"+esc(j.name)+"</b> - "+esc(j.phone)+"<div class='debt-box bg-amber-50 border border-amber-200 rounded-xl p-2 mt-2 text-xs font-bold'>💰 المديونية: بيتحسب دلوقتي...</div><div class='flex gap-2 mt-2'><button onclick=\"blockC('"+j.phone+"',true)\" class='flex-1 py-2 rounded-xl bg-red-600 text-white font-bold'>حظر ⏸️</button><button onclick=\"blockC('"+j.phone+"',false)\" class='flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold'>فك الحظر ✅</button></div><div class='flex gap-2 mt-2'><input id='paid_"+j.phone+"' type='number' placeholder='المبلغ اللي دفعه' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"setPaid('"+j.phone+"')\" class='px-3 py-1 bg-blue-600 text-white rounded-lg font-bold'>سجل دفع</button></div>";
+    // عرض رسايل المندوب هنا كمان، عشان تشوفها في المناديب المقبولين
+    let msgs = j.messages ? Object.values(j.messages) : [];
+    let msgsHtml = "";
+    if(msgs.length){
+      msgsHtml = "<div class='bg-slate-50 border rounded-xl p-2 mt-2 text-xs max-h-28 overflow-y-auto'>";
+      msgs.forEach(function(m){
+        let who = m.sender === "courier" ? "المندوب" : "انت";
+        let cls = m.sender === "courier" ? "bg-white border" : "bg-teal-700 text-white";
+        msgsHtml += "<div class='mb-1'><b>"+who+":</b> <span class='inline-block px-2 py-1 rounded-xl "+cls+"'>"+esc(m.text)+"</span></div>";
+      });
+      msgsHtml += "</div>";
+    }
+    d.innerHTML = "<b>"+esc(j.name)+"</b> - "+esc(j.phone)+"<div class='debt-box bg-amber-50 border border-amber-200 rounded-xl p-2 mt-2 text-xs font-bold'>💰 المديونية: بيتحسب دلوقتي...</div>" + msgsHtml + "<div class='flex gap-2 mt-2'><button onclick=\"blockC('"+j.phone+"',true)\" class='flex-1 py-2 rounded-xl bg-red-600 text-white font-bold'>حظر ⏸️</button><button onclick=\"blockC('"+j.phone+"',false)\" class='flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold'>فك الحظر ✅</button></div><div class='flex gap-2 mt-2'><input id='paid_"+j.phone+"' type='number' placeholder='المبلغ اللي دفعه' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"setPaid('"+j.phone+"')\" class='px-3 py-1 bg-blue-600 text-white rounded-lg font-bold'>سجل دفع</button></div><div class='flex gap-2 mt-2'><input id='msg2_"+j.phone+"' placeholder='اكتب للمندوب...' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"sendJoinMsg2('"+j.phone+"')\" class='px-3 py-1 bg-teal-700 text-white rounded-lg font-bold'>إرسال</button></div>";
     box.appendChild(d);
   });
   applySearch();
   refreshDebts();
 });
+
+function sendJoinMsg2(phone){
+  let inp = document.getElementById("msg2_"+phone);
+  let t = inp.value.trim();
+  if(!t) return;
+  db.ref("wassal_join_requests/"+phone+"/messages").push({sender:"admin", text:t});
+  inp.value = "";
+}
 
 function blockC(phone, blocked){
   db.ref("wassal_blocked_couriers/"+phone).set({blocked:blocked});
@@ -164,7 +198,7 @@ function applySearch(){
 }
 document.getElementById("courierSearch").addEventListener("input", applySearch);
 
-// المديونية - دي اللي اتظبطت: لو دفع زيادة، الزيادة رصيد ليه
+// المديونية - لو دفع زيادة، الزيادة رصيد ليه
 let debtsMap = {};
 let ordersDebtMap = {};
 db.ref("wassal_debts").on("value", function(s){ debtsMap = s.val() || {}; refreshDebts(); });
@@ -187,7 +221,6 @@ function refreshDebts(){
     let b = card.querySelector(".debt-box");
     if(!b) return;
     if(rem < 0){
-      // دفع زيادة - الزيادة رصيد ليه، والمديونية صفر
       let credit = -rem;
       b.innerHTML = "💰 المديونية الكلية: "+total+" ج<br>✅ اللي دفعه: "+paid+" ج<br>🔴 الباقي عليه: 0 ج<br>🟢 ليه عندك رصيد: "+credit+" ج - هيتشال من أي مديونية جاية";
     } else {
