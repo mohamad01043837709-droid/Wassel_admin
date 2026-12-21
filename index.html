@@ -42,7 +42,7 @@
   </div>
 
   <div class="bg-white rounded-2xl border p-5">
-    <h2 class="font-extrabold">المناديب - حظر / مديونية</h2>
+    <h2 class="font-extrabوب">المناديب - حظر / مديونية</h2>
     <input id="courierSearch" placeholder="🔍 ابحث عن مندوب برقمه..." class="w-full px-3 py-2 rounded-xl border text-sm mt-3">
     <div id="couriers" class="space-y-3 mt-3 text-sm"></div>
   </div>
@@ -111,7 +111,7 @@ db.ref("wassal_orders").on("value", function(s){
   });
 });
 
-// المناديب - زي ما هي بالظبط، ما لمستش فيها حاجة
+// المناديب - زي ما هي بالظبط
 db.ref("wassal_join_requests").on("value", function(s){
   let box = document.getElementById("couriers");
   let all = Object.values(s.val() || {}).filter(function(x){ return x.status === "approved"; });
@@ -137,10 +137,18 @@ function blockC(phone, blocked){
   alert(blocked ? "تم الحظر ⏸️" : "تم فك الحظر ✅");
 }
 
+// سجل دفع - بيجمع، مش بيبدل
 function setPaid(phone){
   let v = parseFloat(document.getElementById("paid_"+phone).value) || 0;
-  db.ref("wassal_debts/"+phone).set({paid:v});
-  alert("تم ✅");
+  if(!v) return alert("اكتب المبلغ الأول");
+  db.ref("wassal_debts/"+phone).once("value").then(function(snap){
+    let oldPaid = (snap.val() && snap.val().paid) || 0;
+    let newPaid = oldPaid + v;
+    db.ref("wassal_debts/"+phone).set({paid:newPaid}).then(function(){
+      document.getElementById("paid_"+phone).value = "";
+      alert("تم ✅ سجلنا " + v + " ج، وبقى مجموع اللي دفعه " + newPaid + " ج");
+    });
+  });
 }
 
 // البحث - بيخفي ويظهر بس، مش بيمسح
@@ -156,7 +164,7 @@ function applySearch(){
 }
 document.getElementById("courierSearch").addEventListener("input", applySearch);
 
-// المديونية - بتتضاف بس، من غير ما تغير حاجة
+// المديونية - دي اللي اتظبطت: لو دفع زيادة، الزيادة رصيد ليه
 let debtsMap = {};
 let ordersDebtMap = {};
 db.ref("wassal_debts").on("value", function(s){ debtsMap = s.val() || {}; refreshDebts(); });
@@ -176,9 +184,15 @@ function refreshDebts(){
     let total = ordersDebtMap[phone] || 0;
     let paid = (debtsMap[phone] && debtsMap[phone].paid) || 0;
     let rem = total - paid;
-    if(rem < 0) rem = 0;
     let b = card.querySelector(".debt-box");
-    if(b) b.innerHTML = "💰 المديونية الكلية: "+total+" ج<br>✅ اللي دفعه: "+paid+" ج<br>🔴 الباقي عليه: "+rem+" ج";
+    if(!b) return;
+    if(rem < 0){
+      // دفع زيادة - الزيادة رصيد ليه، والمديونية صفر
+      let credit = -rem;
+      b.innerHTML = "💰 المديونية الكلية: "+total+" ج<br>✅ اللي دفعه: "+paid+" ج<br>🔴 الباقي عليه: 0 ج<br>🟢 ليه عندك رصيد: "+credit+" ج - هيتشال من أي مديونية جاية";
+    } else {
+      b.innerHTML = "💰 المديونية الكلية: "+total+" ج<br>✅ اللي دفعه: "+paid+" ج<br>🔴 الباقي عليه: "+rem+" ج";
+    }
   });
 }
 
