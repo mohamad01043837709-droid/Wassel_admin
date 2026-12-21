@@ -43,7 +43,7 @@
 
   <div class="bg-white rounded-2xl border p-5">
     <h2 class="font-extrabold">المناديب - حظر / مديونية</h2>
-    <input id="courierSearch" placeholder="🔍 ابحث عن مندوب برقمه... مثال 01xxxxxxxxx" class="w-full px-3 py-2 rounded-xl border text-sm mt-3">
+    <input id="courierSearch" placeholder="🔍 ابحث عن مندوب برقمه..." class="w-full px-3 py-2 rounded-xl border text-sm mt-3">
     <div id="couriers" class="space-y-3 mt-3 text-sm"></div>
   </div>
 
@@ -65,7 +65,7 @@ function esc(s){
   return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
 
-// طلبات الانضمام
+// طلبات الانضمام - زي ما هي بالظبط
 db.ref("wassal_join_requests").on("value", function(s){
   let box = document.getElementById("joins");
   let all = Object.values(s.val() || {});
@@ -94,7 +94,7 @@ function sendJoinMsg(phone){
   inp.value = "";
 }
 
-// الأوردرات
+// الأوردرات - زي ما هي بالظبط
 db.ref("wassal_orders").on("value", function(s){
   let box = document.getElementById("orders");
   let all = Object.values(s.val() || {});
@@ -111,22 +111,55 @@ db.ref("wassal_orders").on("value", function(s){
   });
 });
 
-// المناديب + البحث + المديونية
-let courierSearchTerm = "";
-let allCouriersList = [];
+// المناديب - زي ما هي بالظبط، ما لمستش فيها حاجة
+db.ref("wassal_join_requests").on("value", function(s){
+  let box = document.getElementById("couriers");
+  let all = Object.values(s.val() || {}).filter(function(x){ return x.status === "approved"; });
+  if(!all.length){
+    box.innerHTML = "<div class='text-center text-slate-400 text-xs'>مفيش مناديب مقبولين</div>";
+    return;
+  }
+  box.innerHTML = "";
+  all.forEach(function(j){
+    let d = document.createElement("div");
+    d.className = "p-3 border rounded-xl courier-card";
+    d.setAttribute("data-phone", j.phone);
+    d.setAttribute("data-name", j.name || "");
+    d.innerHTML = "<b>"+esc(j.name)+"</b> - "+esc(j.phone)+"<div class='debt-box bg-amber-50 border border-amber-200 rounded-xl p-2 mt-2 text-xs font-bold'>💰 المديونية: بيتحسب دلوقتي...</div><div class='flex gap-2 mt-2'><button onclick=\"blockC('"+j.phone+"',true)\" class='flex-1 py-2 rounded-xl bg-red-600 text-white font-bold'>حظر ⏸️</button><button onclick=\"blockC('"+j.phone+"',false)\" class='flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold'>فك الحظر ✅</button></div><div class='flex gap-2 mt-2'><input id='paid_"+j.phone+"' type='number' placeholder='المبلغ اللي دفعه' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"setPaid('"+j.phone+"')\" class='px-3 py-1 bg-blue-600 text-white rounded-lg font-bold'>سجل دفع</button></div>";
+    box.appendChild(d);
+  });
+  applySearch();
+  refreshDebts();
+});
+
+function blockC(phone, blocked){
+  db.ref("wassal_blocked_couriers/"+phone).set({blocked:blocked});
+  alert(blocked ? "تم الحظر ⏸️" : "تم فك الحظر ✅");
+}
+
+function setPaid(phone){
+  let v = parseFloat(document.getElementById("paid_"+phone).value) || 0;
+  db.ref("wassal_debts/"+phone).set({paid:v});
+  alert("تم ✅");
+}
+
+// البحث - بيخفي ويظهر بس، مش بيمسح
+function applySearch(){
+  let q = document.getElementById("courierSearch").value.trim();
+  document.querySelectorAll(".courier-card").forEach(function(card){
+    if(!q) { card.style.display = ""; return; }
+    let phone = card.getAttribute("data-phone") || "";
+    let name = card.getAttribute("data-name") || "";
+    if(phone.includes(q) || name.includes(q)) card.style.display = "";
+    else card.style.display = "none";
+  });
+}
+document.getElementById("courierSearch").addEventListener("input", applySearch);
+
+// المديونية - بتتضاف بس، من غير ما تغير حاجة
 let debtsMap = {};
 let ordersDebtMap = {};
-
-document.getElementById("courierSearch").addEventListener("input", function(){
-  courierSearchTerm = this.value.trim();
-  renderCouriers();
-});
-
-db.ref("wassal_debts").on("value", function(s){
-  debtsMap = s.val() || {};
-  renderCouriers();
-});
-
+db.ref("wassal_debts").on("value", function(s){ debtsMap = s.val() || {}; refreshDebts(); });
 db.ref("wassal_orders").on("value", function(s){
   let all = Object.values(s.val() || {});
   ordersDebtMap = {};
@@ -135,4 +168,40 @@ db.ref("wassal_orders").on("value", function(s){
       ordersDebtMap[o.courierPhone] = (ordersDebtMap[o.courierPhone] || 0) + o.settlement.debtAmount;
     }
   });
-  renderCouriers
+  refreshDebts();
+});
+function refreshDebts(){
+  document.querySelectorAll(".courier-card").forEach(function(card){
+    let phone = card.getAttribute("data-phone");
+    let total = ordersDebtMap[phone] || 0;
+    let paid = (debtsMap[phone] && debtsMap[phone].paid) || 0;
+    let rem = total - paid;
+    if(rem < 0) rem = 0;
+    let b = card.querySelector(".debt-box");
+    if(b) b.innerHTML = "💰 المديونية الكلية: "+total+" ج<br>✅ اللي دفعه: "+paid+" ج<br>🔴 الباقي عليه: "+rem+" ج";
+  });
+}
+
+// تثبيت التطبيق
+let deferredPrompt = null;
+let installBtn = document.getElementById("installBtn");
+window.addEventListener("beforeinstallprompt", function(e){
+  e.preventDefault();
+  deferredPrompt = e;
+  if(installBtn) installBtn.classList.remove("hidden");
+});
+if(installBtn) installBtn.addEventListener("click", function(){
+  if(deferredPrompt) deferredPrompt.prompt();
+  else alert("دوس 3 نقط فوق، وبعدها تثبيت التطبيق");
+});
+
+if("serviceWorker" in navigator){
+  try{
+    let swCode = "self.addEventListener('install',function(e){self.skipWaiting();});self.addEventListener('activate',function(e){e.waitUntil(clients.claim());});";
+    let swUrl = URL.createObjectURL(new Blob([swCode],{type:"text/javascript"}));
+    navigator.serviceWorker.register(swUrl).catch(function(){});
+  }catch(e){}
+}
+</script>
+</body>
+</html>
