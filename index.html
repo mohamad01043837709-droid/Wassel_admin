@@ -30,6 +30,7 @@
 <main class="max-w-3xl mx-auto px-4 py-5 space-y-4">
 
   <button id="installBtn" class="hidden w-full py-3 rounded-2xl bg-slate-900 text-white font-extrabold">📲 ثبّت التطبيق على الشاشة</button>
+  <button onclick="enableSound()" class="w-full py-2 rounded-xl bg-amber-400 font-bold text-sm">🔔 شغل صوت التنبيهات</button>
 
   <div class="bg-white rounded-2xl border p-5">
     <h2 class="font-extrabold">طلبات انضمام المناديب</h2>
@@ -65,10 +66,48 @@ function esc(s){
   return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
 
+// الصوت والإشعار - دي اللي اتزودت بس
+let soundOn = false;
+let lastJoinCount = 0, lastOrderCount = 0, lastMsgTotal = 0;
+function playSound(){
+  if(!soundOn) return;
+  try{
+    let a = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg");
+    a.play().catch(function(){});
+  }catch(e){}
+  try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){}
+}
+function showNotif(title, body){
+  try{
+    if("Notification" in window && Notification.permission === "granted" && document.hidden){
+      new Notification(title, {body: body});
+    }
+  }catch(e){}
+}
+function enableSound(){
+  soundOn = true;
+  try{
+    if("Notification" in window && Notification.permission !== "granted"){
+      Notification.requestPermission();
+    }
+  }catch(e){}
+  playSound();
+  alert("تم ✅ الصوت والإشعارات اشتغلوا - هيجيلك إشعار حتى لو التطبيق مش مفتوح");
+}
+
 // طلبات الانضمام - زي ما هي، بس زودنا عرض المحادثة
 db.ref("wassal_join_requests").on("value", function(s){
-  let box = document.getElementById("joins");
   let all = Object.values(s.val() || {});
+  // تنبيه: طلب جديد أو رسالة جديدة من مندوب
+  let msgTotal = 0;
+  all.forEach(function(j){ if(j.messages) msgTotal += Object.keys(j.messages).length; });
+  if(lastJoinCount > 0 && (all.length > lastJoinCount || msgTotal > lastMsgTotal)){
+    playSound();
+    showNotif("تنبيه مشرف 📦", "في طلب انضمام جديد أو رسالة من مندوب");
+  }
+  lastJoinCount = all.length;
+  lastMsgTotal = msgTotal;
+  let box = document.getElementById("joins");
   if(!all.length){
     box.innerHTML = "<div class='text-center text-slate-400 text-xs'>مفيش طلبات</div>";
     return;
@@ -77,7 +116,6 @@ db.ref("wassal_join_requests").on("value", function(s){
   all.reverse().forEach(function(j){
     let d = document.createElement("div");
     d.className = "p-3 border rounded-xl";
-    // عرض رسايل المندوب - دي اللي كانت ناقصة
     let msgs = j.messages ? Object.values(j.messages) : [];
     let msgsHtml = "";
     if(msgs.length){
@@ -110,8 +148,13 @@ function sendJoinMsg(phone){
 
 // الأوردرات - زي ما هي بالظبط
 db.ref("wassal_orders").on("value", function(s){
-  let box = document.getElementById("orders");
   let all = Object.values(s.val() || {});
+  if(lastOrderCount > 0 && all.length > lastOrderCount){
+    playSound();
+    showNotif("أوردر جديد 📦", "في أوردر جديد، افتح لوحة المشرف");
+  }
+  lastOrderCount = all.length;
+  let box = document.getElementById("orders");
   if(!all.length){
     box.innerHTML = "<div class='text-center text-slate-400 text-xs'>مفيش أوردرات</div>";
     return;
@@ -139,7 +182,6 @@ db.ref("wassal_join_requests").on("value", function(s){
     d.className = "p-3 border rounded-xl courier-card";
     d.setAttribute("data-phone", j.phone);
     d.setAttribute("data-name", j.name || "");
-    // عرض رسايل المندوب هنا كمان، عشان تشوفها في المناديب المقبولين
     let msgs = j.messages ? Object.values(j.messages) : [];
     let msgsHtml = "";
     if(msgs.length){
@@ -171,7 +213,6 @@ function blockC(phone, blocked){
   alert(blocked ? "تم الحظر ⏸️" : "تم فك الحظر ✅");
 }
 
-// سجل دفع - بيجمع، مش بيبدل
 function setPaid(phone){
   let v = parseFloat(document.getElementById("paid_"+phone).value) || 0;
   if(!v) return alert("اكتب المبلغ الأول");
@@ -185,7 +226,6 @@ function setPaid(phone){
   });
 }
 
-// البحث - بيخفي ويظهر بس، مش بيمسح
 function applySearch(){
   let q = document.getElementById("courierSearch").value.trim();
   document.querySelectorAll(".courier-card").forEach(function(card){
@@ -198,7 +238,6 @@ function applySearch(){
 }
 document.getElementById("courierSearch").addEventListener("input", applySearch);
 
-// المديونية - لو دفع زيادة، الزيادة رصيد ليه
 let debtsMap = {};
 let ordersDebtMap = {};
 db.ref("wassal_debts").on("value", function(s){ debtsMap = s.val() || {}; refreshDebts(); });
@@ -229,7 +268,6 @@ function refreshDebts(){
   });
 }
 
-// تثبيت التطبيق
 let deferredPrompt = null;
 let installBtn = document.getElementById("installBtn");
 window.addEventListener("beforeinstallprompt", function(e){
