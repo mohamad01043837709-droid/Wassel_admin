@@ -963,7 +963,36 @@ function addExtraButtonsFinal(){
   box.parentNode.insertBefore(div, box);
 }
 setTimeout(addExtraButtonsFinal, 2600);
-console.log("تم التقفيل 1000 سطر ✅");
+console.log("تم التقفيل 1000 سطر ✅");// ===== إصلاح عداد المناديب والعملاء =====
+function fixCounts(){
+  db.ref("wassal_couriers").once("value").then(function(s){
+    let n = Object.keys(s.val() || {}).length;
+    let el = document.getElementById("couriersCount");
+    if(el) el.textContent = n;
+  });
+  db.ref("wassal_join_requests").once("value").then(function(s){
+    let n = Object.keys(s.val() || {}).length;
+    let el = document.getElementById("clientsCount");
+    if(el) el.textContent = n;
+  });
+  db.ref("wassal_orders").once("value").then(function(s){
+    let n = Object.keys(s.val() || {}).length;
+    let el = document.getElementById("ordersCount");
+    if(el) el.textContent = n;
+  });
+}
+function showAppInfoFixed(){
+  db.ref("wassal_orders").once("value").then(function(o){
+    db.ref("wassal_join_requests").once("value").then(function(cl){
+      db.ref("wassal_couriers").once("value").then(function(co){
+        alert("الأرقام الصح:\nأوردرات: " + Object.keys(o.val()||{}).length + "\nعملاء: " + Object.keys(cl.val()||{}).length + "\nمناديب: " + Object.keys(co.val()||{}).length);
+      });
+    });
+  });
+}
+function showAppInfo(){ showAppInfoFixed(); }
+setTimeout(fixCounts, 1000);
+setTimeout(fixCounts, 3000);
 </script>
 </body>
 </html>
