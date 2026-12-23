@@ -3,47 +3,43 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>وصل أي حاجة - مشرف PRO</title>
+<title>وصل أي حاجة - مشرف</title>
 <meta name="theme-color" content="#0f766e">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<style>*{font-family:"Cairo",sans-serif} .card{transition:.2s} .card:hover{transform:translateY(-2px)}</style>
+<style>*{font-family:"Cairo",sans-serif}</style>
 </head>
 <body class="bg-[#f4f6f9]">
 <header class="bg-white border-b sticky top-0 z-20">
 <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
-<div class="flex gap-2 items-center"><div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-extrabold">و</div><div><h1 class="font-extrabold">وصل أي حاجة</h1><p class="text-[11px] text-slate-500">لوحة المشرف PRO</p></div></div>
+<div class="flex gap-2 items-center"><div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-extrabold">و</div><div><h1 class="font-extrabold">وصل أي حاجة</h1><p class="text-[11px] text-slate-500">لوحة المشرف</p></div></div>
 <span class="text-xs font-bold px-3 py-1 rounded-full bg-slate-900 text-white">مشرف</span>
 </div>
 </header>
 <main class="max-w-4xl mx-auto px-4 py-5 space-y-4">
 <button id="installBtn" class="hidden w-full py-3 rounded-2xl bg-slate-900 text-white font-extrabold">📲 ثبّت التطبيق</button>
 <button onclick="enableSound()" class="w-full py-2 rounded-xl bg-amber-400 font-bold text-sm">🔔 شغل صوت التنبيهات</button>
+
+<!-- إحصائيات من غير فلوس ولا أرباح -->
 <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
 <div class="bg-white rounded-2xl border p-4"><p class="text-xs text-slate-500">عدد العملاء</p><p id="statClients" class="text-2xl font-extrabold">0</p></div>
 <div class="bg-white rounded-2xl border p-4"><p class="text-xs text-slate-500">عدد المناديب</p><p id="statCouriers" class="text-2xl font-extrabold">0</p></div>
 <div class="bg-white rounded-2xl border p-4"><p class="text-xs text-slate-500">أوردرات النهاردة</p><p id="statTodayOrders" class="text-2xl font-extrabold">0</p></div>
-<div class="bg-white rounded-2xl border p-4"><p class="text-xs text-slate-500">فلوس النهاردة</p><p id="statTodayMoney" class="text-2xl font-extrabold">0 ج</p></div>
 <div class="bg-white rounded-2xl border p-4"><p class="text-xs text-slate-500">أوردرات تمت</p><p id="statDone" class="text-2xl font-extrabold text-emerald-600">0</p></div>
 <div class="bg-white rounded-2xl border p-4"><p class="text-xs text-slate-500">أوردرات معلقة</p><p id="statPending" class="text-2xl font-extrabold text-amber-600">0</p></div>
 <div class="bg-white rounded-2xl border p-4"><p class="text-xs text-slate-500">إجمالي الأوردرات</p><p id="statAllOrders" class="text-2xl font-extrabold">0</p></div>
-<div class="bg-white rounded-2xl border p-4"><p class="text-xs text-slate-500">إجمالي الفلوس</p><p id="statAllMoney" class="text-2xl font-extrabold">0 ج</p></div>
 </div>
 <div id="alerts" class="space-y-2"></div>
+
 <div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">طلبات انضمام المناديب <span id="joinCount" class="text-xs px-2 py-1 bg-amber-100 rounded-full">0 طلب</span></h2><div id="joins" class="space-y-3 mt-3 text-sm"></div></div>
+
 <div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">العملاء اللي سجلوا <span id="clientCount" class="text-xs px-2 py-1 rounded-full bg-blue-100 text-blue-800">0 عميل</span></h2><input id="clientSearch" placeholder="🔍 ابحث عن عميل..." class="w-full px-3 py-2 rounded-xl border text-sm mt-3"><div id="clients" class="space-y-3 mt-3 text-sm"></div></div>
-<div class="bg-white rounded-2xl border p-5">
-<h2 class="font-extrabold">الأوردرات</h2>
-<div class="flex flex-wrap gap-2 mt-3">
-<input id="orderSearch" placeholder="🔍 ابحث برقم عميل أو مندوب..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border text-sm">
-<select id="orderFilter" class="px-3 py-2 rounded-xl border text-sm"><option value="all">الكل</option><option value="today">النهاردة بس</option><option value="done">تمت بس</option><option value="pending">معلقة بس</option></select>
-<button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-sm">⬇️ تنزيل تقرير</button>
-</div>
-<div id="orders" class="space-y-3 mt-3 text-sm"></div>
-</div>
-<div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">المناديب - حظر / مديونية <span id="courierCount" class="text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-800">0 مندوب</span></h2><input id="courierSearch" placeholder="🔍 ابحث عن مندوب برقمه..." class="w-full px-3 py-2 rounded-xl border text-sm mt-3"><div id="couriers" class="space-y-3 mt-3 text-sm"></div></div>
+
+<!-- المناديب - فلوس ومديونية ورسايل -->
+<div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">المناديب - فلوس / مديونية / رسايل <span id="courierCount" class="text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-800">0 مندوب</span></h2><input id="courierSearch" placeholder="🔍 ابحث عن مندوب برقمه..." class="w-full px-3 py-2 rounded-xl border text-sm mt-3"><div id="couriers" class="space-y-3 mt-3 text-sm"></div></div>
+
 <div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">💬 رسايل الدعم <span id="supportCount" class="text-xs px-2 py-1 bg-red-100 rounded-full">0 رسالة</span></h2><div id="supportList" class="space-y-3 mt-3 text-sm"></div></div>
 <div id="detailBox" class="hidden bg-white rounded-2xl border p-5"><div class="flex justify-between items-center"><h2 id="detailTitle" class="font-extrabold">التفاصيل</h2><button onclick="closeDetail()" class="px-3 py-1 bg-slate-900 text-white rounded-lg text-sm">إغلاق ✕</button></div><div id="detailContent" class="mt-3 text-sm space-y-2"></div></div>
 </main>
@@ -54,119 +50,89 @@ function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,
 function safePhone(p){ return String(p||"").replace(/[^0-9+]/g,"").slice(0,15); }
 function todayStr(d){ let x = d ? new Date(d) : new Date(); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
 function isToday(o){ if(!o) return false; let t = o.createdAt || o.time || o.date || o.timestamp; if(!t) return true; let dt = new Date(t); if(isNaN(dt)) return false; return todayStr(dt) === todayStr(new Date()); }
-function isDone(o){ let s = String(o.status||"").toLowerCase(); return s==="done" || s==="delivered" || s==="completed" || s==="تم" || s==="تم التوصيل"; }
+function isDone(o){ let s = String(o.status||"").toLowerCase(); return s==="done" || s==="delivered" || s==="completed"; }
 function isPending(o){ return !isDone(o); }
-var adminSettings = {workFrom:"0", workTo:"24", minOrder:20, deliveryFee:15, autoReply:"أهلا بيك في وصل أي حاجة ❤️ هنرد عليك حالا", paused:false};
-var couriersCache = [];
-var couponsCache = [];
-let soundOn = false, lastJoinCount = 0, lastOrderCount = 0, lastMsgTotal = 0;
-let courierNameMap = {}, courierMap = {}, clientMap = {};
-let allOrdersCache = [], allClientsCache = [], allCouriersCache = [];
-let debtsMap = {}, ordersDebtMap = {};
-function playSound(){ if(!soundOn) return; try{ let a = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg"); a.play().catch(function(){}); }catch(e){} try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){} }
+let soundOn=false, lastJoinCount=0, lastOrderCount=0, lastMsgTotal=0;
+let courierNameMap={}, courierMap={}, clientMap={};
+let allOrdersCache=[], allClientsCache=[], allCouriersCache=[];
+let debtsMap={}, ordersDebtMap={}, walletMap={}, supChatsMap={};
+function playSound(){ if(!soundOn) return; try{ let a=new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg"); a.play().catch(function(){}); }catch(e){} try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){} }
 function showNotif(t,b){ try{ if("Notification" in window && Notification.permission==="granted" && document.hidden){ new Notification(t,{body:b}); } }catch(e){} }
-function enableSound(){ soundOn = true; try{ if("Notification" in window && Notification.permission!=="granted"){ Notification.requestPermission(); } }catch(e){} playSound(); alert("تم ✅ الصوت والإشعارات اشتغلوا"); }
+function enableSound(){ soundOn=true; try{ if("Notification" in window && Notification.permission!=="granted"){ Notification.requestPermission(); } }catch(e){} playSound(); alert("تم ✅ الصوت اشتغل"); }
 function updateStats(){
   let todayOrders = allOrdersCache.filter(isToday);
-  let todayMoney = todayOrders.reduce(function(a,o){ return a + (parseFloat(o.total)||0); },0);
-  let allMoney = allOrdersCache.reduce(function(a,o){ return a + (parseFloat(o.total)||0); },0);
   let done = allOrdersCache.filter(isDone).length;
-  let pending = allOrdersCache.length - done;
   document.getElementById("statClients").textContent = allClientsCache.length;
   document.getElementById("statCouriers").textContent = allCouriersCache.length;
   document.getElementById("statTodayOrders").textContent = todayOrders.length;
-  document.getElementById("statTodayMoney").textContent = todayMoney + " ج";
   document.getElementById("statDone").textContent = done;
-  document.getElementById("statPending").textContent = pending;
+  document.getElementById("statPending").textContent = allOrdersCache.length - done;
   document.getElementById("statAllOrders").textContent = allOrdersCache.length;
-  document.getElementById("statAllMoney").textContent = allMoney + " ج";
-  let alerts = document.getElementById("alerts"); alerts.innerHTML = "";
+  let alerts=document.getElementById("alerts"); alerts.innerHTML="";
   allCouriersCache.forEach(function(j){
-    let total = ordersDebtMap[j.phone] || 0;
-    let paid = (debtsMap[j.phone] && debtsMap[j.phone].paid) || 0;
-    let rem = total - paid;
-    if(rem > 500){
-      let d = document.createElement("div");
-      d.className = "bg-red-50 border border-red-200 rounded-xl p-3 text-sm font-bold text-red-700";
-      d.textContent = "⚠️ تنبيه: " + j.name + " عليه مديونية كبيرة: " + rem + " ج";
+    let total=ordersDebtMap[j.phone]||0; let paid=(debtsMap[j.phone]&&debtsMap[j.phone].paid)||0; let rem=total-paid;
+    if(rem>200){
+      let d=document.createElement("div"); d.className="bg-red-50 border border-red-200 rounded-xl p-3 text-sm font-bold text-red-700";
+      d.textContent="⚠️ تنبيه: "+j.name+" عليه مديونية: "+rem+" ج";
       alerts.appendChild(d);
     }
   });
 }
-function exportCSV(){
-  let rows = [["الحاجة","الحالة","من","إلى","المجموع","العميل","المندوب","التاريخ"]];
-  allOrdersCache.forEach(function(o){ rows.push([o.item||"", o.status||"", o.pickup?o.pickup.place:"", o.dropoff?o.dropoff.place:"", o.total||0, o.clientPhone||"", o.courierPhone||"", o.createdAt||""]); });
-  let csv = "\uFEFF" + rows.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(","); }).join("\n");
-  let a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download = "taqreer.csv"; a.click();
-}
-function openDetail(title, html){
-  document.getElementById("detailBox").classList.remove("hidden");
-  document.getElementById("detailTitle").textContent = title;
-  document.getElementById("detailContent").innerHTML = html;
-  window.scrollTo({top: document.getElementById("detailBox").offsetTop - 20, behavior:"smooth"});
-}
+function openDetail(title, html){ document.getElementById("detailBox").classList.remove("hidden"); document.getElementById("detailTitle").textContent=title; document.getElementById("detailContent").innerHTML=html; window.scrollTo({top:document.getElementById("detailBox").offsetTop-20,behavior:"smooth"}); }
 function closeDetail(){ document.getElementById("detailBox").classList.add("hidden"); }
 function showCourierDetail(phone){
-  let j = courierMap[phone]; if(!j) return;
-  let mine = allOrdersCache.filter(function(o){ return o.courierPhone === phone; });
-  let total = ordersDebtMap[phone] || 0; let paid = (debtsMap[phone] && debtsMap[phone].paid) || 0; let rem = total - paid;
-  let html = "<b>"+esc(j.name)+"</b> - "+esc(j.phone)+"<br>المنطقة: "+esc(j.area||"")+" - الوسيلة: "+esc(j.vehicle||"")+"<br><b>الباقي عليه:</b> "+(rem>0?rem+" ج":"مفيش")+" | <b>ليه عندك:</b> "+(rem<0?(-rem)+" ج":"مفيش")+"<br><b>عدد أوردراته:</b> "+mine.length+"<br><hr>";
-  mine.reverse().forEach(function(o){ html += "<div class='p-2 border rounded-lg'>"+esc(o.item)+" - "+esc(o.status)+" - "+(o.total||0)+" ج - العميل: "+esc(o.clientPhone)+"</div>"; });
+  let j=courierMap[phone]; if(!j) return;
+  let mine=allOrdersCache.filter(function(o){ return o.courierPhone===phone; });
+  let total=ordersDebtMap[phone]||0; let paid=(debtsMap[phone]&&debtsMap[phone].paid)||0; let rem=total-paid;
+  let given=(walletMap[phone]&&walletMap[phone].given)||0; let left=given-rem;
+  let html="<b>"+esc(j.name)+"</b> - "+esc(j.phone)+"<br>المنطقة: "+esc(j.area||"")+" - الوسيلة: "+esc(j.vehicle||"")+"<br><hr><b>💰 انت مديله:</b> "+given+" ج<br><b>🔴 عليه مديونية:</b> "+rem+" ج<br><b>🟢 فاضله معاه:</b> "+left+" ج<br><b>عدد أوردراته:</b> "+mine.length+"<br><hr>";
+  mine.reverse().slice(0,20).forEach(function(o){ html+="<div class='p-2 border rounded-lg'>"+esc(o.item)+" - "+esc(o.status)+" - العميل: "+esc(o.clientPhone)+"</div>"; });
   openDetail("تفاصيل المندوب: "+j.name, html);
 }
 function showClientDetail(phone){
-  let c = clientMap[phone]; if(!c) return;
-  let mine = allOrdersCache.filter(function(o){ return o.clientPhone === phone; });
-  let total = mine.reduce(function(a,o){ return a + (parseFloat(o.total)||0); },0);
-  let html = "<b>"+esc(c.name||"عميل")+"</b> - "+esc(phone)+"<br>المنطقة: "+esc(c.area||"")+"<br><b>عدد طلباته:</b> "+mine.length+" | <b>إجمالي فلوسه:</b> "+total+" ج<br><hr>";
-  mine.reverse().forEach(function(o){ html += "<div class='p-2 border rounded-lg'>"+esc(o.item)+" - "+esc(o.status)+" - "+(o.total||0)+" ج - المندوب: "+esc(o.courierPhone||"لسه")+"</div>"; });
+  let c=clientMap[phone]; if(!c) return;
+  let mine=allOrdersCache.filter(function(o){ return o.clientPhone===phone; });
+  let html="<b>"+esc(c.name||"عميل")+"</b> - "+esc(phone)+"<br>المنطقة: "+esc(c.area||"")+"<br><b>عدد طلباته:</b> "+mine.length+"<br><hr>";
+  mine.reverse().forEach(function(o){ html+="<div class='p-2 border rounded-lg'>"+esc(o.item)+" - "+esc(o.status)+" - المندوب: "+esc(o.courierPhone||"لسه")+"</div>"; });
   openDetail("تفاصيل العميل: "+(c.name||""), html);
 }
+// طلبات الانضمام
 db.ref("wassal_join_requests").on("value", function(s){
-  let allRaw = Object.values(s.val() || {});
-  courierNameMap = {}; courierMap = {}; allCouriersCache = []; couriersCache = allCouriersCache;
+  let allRaw=Object.values(s.val()||{});
+  courierNameMap={}; courierMap={}; allCouriersCache=[];
   allRaw.forEach(function(j){ if(j.phone){ courierNameMap[j.phone]=j.name||""; courierMap[j.phone]=j; if(j.status==="approved") allCouriersCache.push(j); } });
-  couriersCache = allCouriersCache;
-  let all = allRaw.filter(function(j){ return !j.status || j.status==="pending" || j.status==="جديد"; });
-  let msgTotal = 0; allRaw.forEach(function(j){ if(j.messages) msgTotal += Object.keys(j.messages).length; });
-  if(lastJoinCount>0 && (all.length>lastJoinCount || msgTotal>lastMsgTotal)){ playSound(); showNotif("تنبيه مشرف 📦","في طلب انضمام جديد أو رسالة من مندوب"); }
-  lastJoinCount = all.length; lastMsgTotal = msgTotal;
-  document.getElementById("joinCount").textContent = all.length + " طلب";
-  let box = document.getElementById("joins");
-  if(!all.length){ box.innerHTML = "<div class='text-center text-slate-400 text-xs'>مفيش طلبات</div>"; }
+  let all=allRaw.filter(function(j){ return !j.status || j.status==="pending"; });
+  let msgTotal=0; allRaw.forEach(function(j){ if(j.messages) msgTotal+=Object.keys(j.messages).length; });
+  if(lastJoinCount>0 && (all.length>lastJoinCount || msgTotal>lastMsgTotal)){ playSound(); showNotif("تنبيه مشرف 📦","في طلب انضمام جديد أو رسالة"); }
+  lastJoinCount=all.length; lastMsgTotal=msgTotal;
+  document.getElementById("joinCount").textContent=all.length+" طلب";
+  let box=document.getElementById("joins");
+  if(!all.length){ box.innerHTML="<div class='text-center text-slate-400 text-xs'>مفيش طلبات</div>"; }
   else{
-    box.innerHTML = "";
+    box.innerHTML="";
     all.reverse().forEach(function(j){
-      let d = document.createElement("div"); d.className = "p-3 border rounded-xl";
-      let msgs = j.messages ? Object.values(j.messages) : []; let mh = "";
-      if(msgs.length){
-        mh = "<div class='bg-slate-50 border rounded-xl p-2 mt-2 text-xs max-h-32 overflow-y-auto>";
-        msgs.forEach(function(m){ let who = m.sender==="courier"?"المندوب":"انت"; let cls = m.sender==="courier"?"bg-white border":"bg-teal-700 text-white"; mh += "<div class='mb-1'><b>"+who+":</b> <span class='inline-block px-2 py-1 rounded-xl "+cls+"'>"+esc(m.text)+"</span></div>"; });
-        mh += "</div>";
-      }
-      d.innerHTML = "<b>"+esc(j.name)+"</b> - "+esc(j.phone)+"<br><span class='text-xs'>"+esc(j.area)+" - "+esc(j.vehicle)+"</span><div class='flex gap-2 mt-2'><button onclick=\"setJoin('"+safePhone(j.phone)+"','approved')\" class='flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold'>قبول ✅</button><button onclick=\"setJoin('"+safePhone(j.phone)+"','rejected')\" class='flex-1 py-2 rounded-xl bg-red-600 text-white font-bold'>رفض ❌</button></div>"+mh+"<div class='flex gap-2 mt-2'><input id='msg_"+safePhone(j.phone)+"' placeholder='اكتب للمندوب...' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"sendJoinMsg('"+safePhone(j.phone)+"')\" class='px-3 py-1 bg-teal-700 text-white rounded-lg font-bold'>إرسال</button></div>";
+      let d=document.createElement("div"); d.className="p-3 border rounded-xl";
+      d.innerHTML="<b>"+esc(j.name)+"</b> - "+esc(j.phone)+"<br><span class='text-xs'>"+esc(j.area)+" - "+esc(j.vehicle)+"</span><div class='flex gap-2 mt-2'><button onclick=\"setJoin('"+safePhone(j.phone)+"','approved')\" class='flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold'>قبول ✅</button><button onclick=\"setJoin('"+safePhone(j.phone)+"','rejected')\" class='flex-1 py-2 rounded-xl bg-red-600 text-white font-bold'>رفض ❌</button></div>";
       box.appendChild(d);
     });
   }
   renderCouriers(); updateStats();
 });
 function setJoin(phone,status){ db.ref("wassal_join_requests/"+safePhone(phone)).update({status:status}); }
-function sendJoinMsg(phone){ let inp = document.getElementById("msg_"+safePhone(phone)); let t = inp.value.trim().slice(0,500); if(!t) return; db.ref("wassal_join_requests/"+safePhone(phone)+"/messages").push({sender:"admin",text:t}); inp.value = ""; }
+// العملاء
 function renderClients(data){
-  let all = Object.values(data || {});
-  allClientsCache = all; clientMap = {};
-  all.forEach(function(c){ let ph = c.phone || c.clientPhone; if(ph) clientMap[ph] = c; });
-  let cc = document.getElementById("clientCount"); if(cc) cc.textContent = all.length + " عميل";
-  let q = (document.getElementById("clientSearch").value || "").trim();
-  let filtered = all.filter(function(c){ if(!q) return true; return String(c.name||"").includes(q) || String(c.phone||c.clientPhone||"").includes(q); });
-  let box = document.getElementById("clients");
-  if(!filtered.length){ box.innerHTML = "<div class='text-center text-slate-400 text-xs'>لسه مفيش عملاء</div>"; }
+  let all=Object.values(data||{}); allClientsCache=all; clientMap={};
+  all.forEach(function(c){ let ph=c.phone||c.clientPhone; if(ph) clientMap[ph]=c; });
+  let cc=document.getElementById("clientCount"); if(cc) cc.textContent=all.length+" عميل";
+  let q=(document.getElementById("clientSearch").value||"").trim();
+  let filtered=all.filter(function(c){ if(!q) return true; return String(c.name||"").includes(q)||String(c.phone||c.clientPhone||"").includes(q); });
+  let box=document.getElementById("clients");
+  if(!filtered.length){ box.innerHTML="<div class='text-center text-slate-400 text-xs'>لسه مفيش عملاء</div>"; }
   else{
-    box.innerHTML = "";
-    filtered.reverse().forEach(function(c){
-      let ph = c.phone || c.clientPhone || "";
-      let d = document.createElement("div"); d.className = "p-3 border rounded-xl flex justify-between items-center";
-      d.innerHTML = "<div><b>"+esc(c.name||c.clientName||"عميل")+"</b> - "+esc(ph)+"<br><span class='text-xs'>"+esc(c.area||"")+"</span></div><div class='flex gap-2'><button onclick=\"whatsappClient('"+safePhone(ph)+"')\" class='px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold'>واتساب</button><button onclick=\"showClientDetail('"+safePhone(ph)+"')\" class='px-3 py-1 bg-slate-900 text-white rounded-lg text-xs font-bold'>التفاصيل</button></div>";
+    box.innerHTML=""; filtered.reverse().forEach(function(c){
+      let ph=c.phone||c.clientPhone||"";
+      let d=document.createElement("div"); d.className="p-3 border rounded-xl flex justify-between items-center";
+      d.innerHTML="<div><b>"+esc(c.name||"عميل")+"</b> - "+esc(ph)+"<br><span class='text-xs'>"+esc(c.area||"")+"</span></div><div class='flex gap-2'><button onclick=\"whatsappClient('"+safePhone(ph)+"')\" class='px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold'>واتساب</button><button onclick=\"showClientDetail('"+safePhone(ph)+"')\" class='px-3 py-1 bg-slate-900 text-white rounded-lg text-xs font-bold'>التفاصيل</button></div>";
       box.appendChild(d);
     });
   }
@@ -174,129 +140,122 @@ function renderClients(data){
 }
 document.getElementById("clientSearch").addEventListener("input", function(){ renderClients(Object.fromEntries(allClientsCache.map(function(c,i){ return [i,c]; }))); });
 db.ref("wassal_clients").on("value", function(s){ if(s.val()) renderClients(s.val()); });
-function renderOrders(){
-  let q = (document.getElementById("orderSearch").value || "").trim();
-  let f = document.getElementById("orderFilter").value;
-  let filtered = allOrdersCache.filter(function(o){
-    if(f==="today" && !isToday(o)) return false;
-    if(f==="done" && !isDone(o)) return false;
-    if(f==="pending" && !isPending(o)) return false;
-    if(!q) return true;
-    return String(o.item||"").includes(q) || String(o.clientPhone||"").includes(q) || String(o.courierPhone||"").includes(q);
-  });
-  let box = document.getElementById("orders");
-  if(!filtered.length){ box.innerHTML = "<div class='text-center text-slate-400 text-xs'>مفيش أوردرات</div>"; return; }
-  box.innerHTML = "";
-  filtered.reverse().slice(0,50).forEach(function(o){
-    let cl = o.courierPhone ? esc(courierNameMap[o.courierPhone] || o.courierPhone) + " - " + esc(o.courierPhone) : "لسه";
-    let d = document.createElement("div"); d.className = "p-3 border rounded-xl";
-    d.innerHTML = "<b>"+esc(o.item)+"</b> - "+esc(o.status)+"<br><span class='text-xs'>من: "+esc(o.pickup?o.pickup.place:"")+" إلى: "+esc(o.dropoff?o.dropoff.place:"")+" - "+(o.total||0)+" ج - العميل: "+esc(o.clientPhone)+" - المندوب: "+cl+"</span><div class='flex gap-2 mt-2'><button onclick=\"rateCourier('"+safePhone(o.courierPhone||"")+"',5)\" class='px-2 py-1 bg-yellow-400 rounded-lg text-xs font-bold'>⭐ تقييم 5</button><button onclick=\"showOrderDetail('"+esc(o.item||"")+"')\" class='px-2 py-1 bg-slate-200 rounded-lg text-xs font-bold'>التفاصيل</button></div>";
-    box.appendChild(d);
-  });
-}
-function showOrderDetail(item){ alert("الأوردر: " + item); }
-function rateCourier(phone, stars){ if(!phone) return alert("لسه مفيش مندوب للأوردر ده"); db.ref("wassal_ratings/"+phone).push({stars: stars, time: Date.now()}); alert("تم ✅ قيمت المندوب " + stars + " نجوم"); }
-function getWeeklyReport(){ let now = new Date(); let weekAgo = new Date(now.getTime() - 7*24*60*60*1000); let week = allOrdersCache.filter(function(o){ let t = o.createdAt || o.time || o.timestamp; if(!t) return true; return new Date(t) >= weekAgo; }); let money = week.reduce(function(a,o){ return a + (parseFloat(o.total)||0); },0); let done = week.filter(isDone).length; return {count: week.length, money: money, done: done, pending: week.length - done}; }
-function getMonthlyReport(){ let now = new Date(); let monthAgo = new Date(now.getTime() - 30*24*60*60*1000); let month = allOrdersCache.filter(function(o){ let t = o.createdAt || o.time || o.timestamp; if(!t) return true; return new Date(t) >= monthAgo; }); let money = month.reduce(function(a,o){ return a + (parseFloat(o.total)||0); },0); return {count: month.length, money: money, done: month.filter(isDone).length}; }
-function showWeeklyReport(){ let w = getWeeklyReport(); let m = getMonthlyReport(); let html = "<b>تقرير الأسبوع:</b><br>عدد الأوردرات: "+w.count+"<br>فلوس: "+w.money+" ج<br>تمت: "+w.done+" - معلقة: "+w.pending+"<br><hr><b>تقرير الشهر:</b><br>عدد الأوردرات: "+m.count+"<br>فلوس: "+m.money+" ج<br>تمت: "+m.done; openDetail("التقارير", html); }
-function getTopCourier(){ let map = {}; allOrdersCache.forEach(function(o){ if(o.courierPhone && isDone(o)){ map[o.courierPhone] = (map[o.courierPhone]||0)+1; } }); let top = ""; let max = 0; Object.keys(map).forEach(function(ph){ if(map[ph] > max){ max = map[ph]; top = ph; } }); if(!top) return null; return {phone: top, name: courierNameMap[top] || top, count: max}; }
-function showTopCourier(){ let t = getTopCourier(); if(!t) return alert("لسه مفيش أوردرات تمت"); alert("🏆 أحسن مندوب: " + t.name + " - " + t.count + " أوردر"); }
-document.getElementById("orderSearch").addEventListener("input", renderOrders);
-document.getElementById("orderFilter").addEventListener("change", renderOrders);
+// الأوردرات - بنحسب منها المديونية بس، مش بنعرضها من الباب للطق
 db.ref("wassal_orders").on("value", function(s){
-  let all = Object.values(s.val() || {}); allOrdersCache = all;
+  let all=Object.values(s.val()||{}); allOrdersCache=all;
   if(lastOrderCount>0 && all.length>lastOrderCount){ playSound(); showNotif("أوردر جديد 📦","في أوردر جديد"); }
-  lastOrderCount = all.length; renderOrders(); updateStats();
-  ordersDebtMap = {};
-  all.forEach(function(o){ if(!o.courierPhone) return; let amt = 0; if(o.settlement && o.settlement.debtAmount) amt = o.settlement.debtAmount; else if(isDone(o)) amt = parseFloat(o.total) || 0; if(amt) ordersDebtMap[o.courierPhone] = (ordersDebtMap[o.courierPhone] || 0) + amt; });
+  lastOrderCount=all.length; updateStats();
+  ordersDebtMap={};
+  all.forEach(function(o){ if(!o.courierPhone) return; let amt=0; if(o.settlement && o.settlement.debtAmount) amt=o.settlement.debtAmount; else if(isDone(o)) amt=Math.round((parseFloat(o.deliveryFee)||0)*0.2); if(amt) ordersDebtMap[o.courierPhone]=(ordersDebtMap[o.courierPhone]||0)+amt; });
   refreshDebts(); updateStats();
 });
+// المناديب + الفلوس + المديونية + محادثة المشرف
 function renderCouriers(){
-  let box = document.getElementById("couriers"); let all = allCouriersCache;
-  let cc = document.getElementById("courierCount"); if(cc) cc.textContent = all.length + " مندوب";
-  if(!all.length){ box.innerHTML = "<div class='text-center text-slate-400 text-xs'>مفيش مناديب مقبولين - اقبلهم من طلبات الانضمام فوق</div>"; return; }
-  box.innerHTML = "";
+  let box=document.getElementById("couriers"); let all=allCouriersCache;
+  let cc=document.getElementById("courierCount"); if(cc) cc.textContent=all.length+" مندوب";
+  if(!all.length){ box.innerHTML="<div class='text-center text-slate-400 text-xs'>مفيش مناديب مقبولين - اقبلهم من طلبات الانضمام فوق</div>"; return; }
+  box.innerHTML="";
   all.forEach(function(j){
-    let d = document.createElement("div"); d.className = "p-3 border rounded-xl courier-card"; d.setAttribute("data-phone", j.phone); d.setAttribute("data-name", j.name||"");
-    let msgs = j.messages ? Object.values(j.messages) : []; let mh = "";
-    if(msgs.length){ mh = "<div class='bg-slate-50 border rounded-xl p-2 mt-2 text-xs max-h-28 overflow-y-auto>"; msgs.forEach(function(m){ let who = m.sender==="courier"?"المندوب":"انت"; let cls = m.sender==="courier"?"bg-white border":"bg-teal-700 text-white"; mh += "<div class='mb-1'><b>"+who+":</b> <span class='inline-block px-2 py-1 rounded-xl "+cls+"'>"+esc(m.text)+"</span></div>"; }); mh += "</div>"; }
-    d.innerHTML = "<div class='flex justify-between items-center'><div><b>"+esc(j.name)+"</b> - "+esc(j.phone)+"</div><button onclick=\"showCourierDetail('"+safePhone(j.phone)+"')\" class='px-3 py-1 bg-slate-900 text-white rounded-lg text-xs font-bold'>التفاصيل</button></div><div class='debt-box bg-amber-50 border border-amber-200 rounded-xl p-2 mt-2 text-xs font-bold'>بيتحسب...</div><div class='flex gap-2 mt-2'><button onclick=\"showWeeklyReport()\" class='flex-1 py-1 bg-blue-100 rounded-lg text-xs font-bold'>📊 تقرير</button><button onclick=\"showTopCourier()\" class='flex-1 py-1 bg-yellow-100 rounded-lg text-xs font-bold'>🏆 أحسن مندوب</button></div><button onclick=\"toggleCourierOrders('"+safePhone(j.phone)+"')\" class='w-full mt-2 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs'>📦 عرض أوردراته</button><div id='corders_"+safePhone(j.phone)+"' class='hidden mt-2 space-y-2 text-xs'></div>"+mh+"<div class='flex gap-2 mt-2'><button onclick=\"blockC('"+safePhone(j.phone)+"',true)\" class='flex-1 py-2 rounded-xl bg-red-600 text-white font-bold'>حظر ⏸️</button><button onclick=\"blockC('"+safePhone(j.phone)+"',false)\" class='flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold'>فك الحظر ✅</button></div><div class='flex gap-2 mt-2'><input id='paid_"+safePhone(j.phone)+"' type='number' min='0' max='1000000' placeholder='المبلغ اللي دفعه' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"setPaid('"+safePhone(j.phone)+"')\" class='px-3 py-1 bg-blue-600 text-white rounded-lg font-bold'>سجل دفع</button></div><div class='flex gap-2 mt-2'><input id='msg2_"+safePhone(j.phone)+"' placeholder='اكتب للمندوب...' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"sendJoinMsg2('"+safePhone(j.phone)+"')\" class='px-3 py-1 bg-teal-700 text-white rounded-lg font-bold'>إرسال</button></div>";
+    let d=document.createElement("div"); d.className="p-3 border rounded-xl courier-card"; d.setAttribute("data-phone", j.phone); d.setAttribute("data-name", j.name||"");
+    let supMsgs = supChatsMap[j.phone] ? Object.values(supChatsMap[j.phone].messages||{}) : [];
+    let mh="";
+    if(supMsgs.length){
+      mh="<div class='bg-blue-50 border border-blue-200 rounded-xl p-2 mt-2 text-xs max-h-32 overflow-y-auto'><b>💬 محادثة المندوب:</b>";
+      supMsgs.slice(-10).forEach(function(m){ let who=m.sender==="courier"?"المندوب":"انت"; let cls=m.sender==="courier"?"bg-white border":"bg-blue-600 text-white"; mh+="<div class='mb-1'><b>"+who+":</b> <span class='inline-block px-2 py-1 rounded-xl "+cls+"'>"+esc(m.text)+"</span></div>"; });
+      mh+="</div>";
+    }
+    d.innerHTML="<div class='flex justify-between items-center'><div><b>"+esc(j.name)+"</b> - "+esc(j.phone)+"</div><button onclick=\"showCourierDetail('"+safePhone(j.phone)+"')\" class='px-3 py-1 bg-slate-900 text-white rounded-lg text-xs font-bold'>التفاصيل</button></div>"
+    +"<div class='debt-box bg-amber-50 border border-amber-200 rounded-xl p-3 mt-2 text-xs font-bold'>بيتحسب...</div>"
+    // إدخال الفلوس اللي انت بتحطها للمندوب
+    +"<div class='flex gap-2 mt-2'><input id='give_"+safePhone(j.phone)+"' type='number' placeholder='حطله فلوس كام؟ مثلا 200' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"giveMoney('"+safePhone(j.phone)+"')\" class='px-3 py-1 bg-emerald-600 text-white rounded-lg font-bold text-xs'>💰 حط فلوس</button></div>"
+    +"<button onclick=\"toggleCourierOrders('"+safePhone(j.phone)+"')\" class='w-full mt-2 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs'>📦 عرض أوردرات المندوب ده بس</button><div id='corders_"+safePhone(j.phone)+"' class='hidden mt-2 space-y-2 text-xs'></div>"
+    +mh
+    +"<div class='flex gap-2 mt-2'><input id='msgSup_"+safePhone(j.phone)+"' placeholder='اكتب للمندوب...' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"sendSupMsg('"+safePhone(j.phone)+"')\" class='px-3 py-1 bg-blue-600 text-white rounded-lg font-bold'>إرسال للمندوب</button></div>"
+    +"<div class='flex gap-2 mt-2'><button onclick=\"blockC('"+safePhone(j.phone)+"',true)\" class='flex-1 py-2 rounded-xl bg-red-600 text-white font-bold'>حظر ⏸️</button><button onclick=\"blockC('"+safePhone(j.phone)+"',false)\" class='flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold'>فك الحظر ✅</button></div>"
+    +"<div class='flex gap-2 mt-2'><input id='paid_"+safePhone(j.phone)+"' type='number' placeholder='المبلغ اللي دفعه' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"setPaid('"+safePhone(j.phone)+"')\" class='px-3 py-1 bg-blue-600 text-white rounded-lg font-bold'>سجل دفع</button></div>";
     box.appendChild(d);
   });
   applySearch(); refreshDebts();
 }
-function toggleCourierOrders(phone){ let box = document.getElementById("corders_"+safePhone(phone)); if(!box) return; if(!box.classList.contains("hidden")){ box.classList.add("hidden"); return; } let mine = allOrdersCache.filter(function(o){ return o.courierPhone === phone; }); if(!mine.length){ box.innerHTML = "<div class='text-slate-400'>لسه موداش أي أوردر</div>"; } else { box.innerHTML = ""; mine.reverse().forEach(function(o){ let div = document.createElement("div"); div.className = "p-2 border rounded-lg bg-white"; div.innerHTML = "<b>"+esc(o.item)+"</b> - "+esc(o.status)+"<br>من: "+esc(o.pickup?o.pickup.place:"")+" إلى: "+esc(o.dropoff?o.dropoff.place:"")+" - "+(o.total||0)+" ج"; box.appendChild(div); }); } box.classList.remove("hidden"); }
-function sendJoinMsg2(phone){ let inp = document.getElementById("msg2_"+safePhone(phone)); let t = inp.value.trim().slice(0,500); if(!t) return; db.ref("wassal_join_requests/"+safePhone(phone)+"/messages").push({sender:"admin",text:t}); inp.value = ""; }
-function blockC(phone, blocked){ db.ref("wassal_blocked_couriers/"+safePhone(phone)).set({blocked:blocked}); alert(blocked?"تم الحظر ⏸️":"تم فك الحظر ✅"); }
-function setPaid(phone){ let v = parseFloat(document.getElementById("paid_"+safePhone(phone)).value) || 0; if(!v || v<=0 || v>1000000) return alert("اكتب مبلغ صح"); db.ref("wassal_debts/"+safePhone(phone)).once("value").then(function(snap){ let oldPaid = (snap.val() && snap.val().paid) || 0; let newPaid = oldPaid + v; db.ref("wassal_debts/"+safePhone(phone)).set({paid:newPaid}).then(function(){ document.getElementById("paid_"+safePhone(phone)).value = ""; alert("تم ✅ سجلنا "+v+" ج"); }); }); }
-function applySearch(){ let q = document.getElementById("courierSearch").value.trim(); document.querySelectorAll(".courier-card").forEach(function(card){ if(!q){ card.style.display = ""; return; } let ph = card.getAttribute("data-phone") || ""; let nm = card.getAttribute("data-name") || ""; if(ph.includes(q) || nm.includes(q)) card.style.display = ""; else card.style.display = "none"; }); }
-document.getElementById("courierSearch").addEventListener("input", applySearch);
-db.ref("wassal_debts").on("value", function(s){ debtsMap = s.val() || {}; refreshDebts(); updateStats(); });
-function refreshDebts(){ document.querySelectorAll(".courier-card").forEach(function(card){ let phone = card.getAttribute("data-phone"); let total = ordersDebtMap[phone] || 0; let paid = (debtsMap[phone] && debtsMap[phone].paid) || 0; let rem = total - paid; let b = card.querySelector(".debt-box"); if(!b) return; if(rem < 0){ b.innerHTML = "🟢 ليه عندك رصيد: "+(-rem)+" ج"; } else if(rem > 0){ b.innerHTML = "🔴 الباقي عليه: "+rem+" ج"; } else { b.innerHTML = "✅ مفيش عليه حاجة"; } }); }
-function renderSupport(){
-  db.ref("wassal_support").on("value", function(s){
-    let all = s.val() || {};
-    let box = document.getElementById("supportList");
-    if(!box) return;
-    let total = 0;
-    box.innerHTML = "";
-    Object.keys(all).forEach(function(phone){
-      let msgs = Object.values(all[phone].messages || {});
-      total += msgs.length;
-      let d = document.createElement("div");
-      d.className = "p-3 border rounded-xl";
-      let html = "<b>عميل: " + esc(phone) + "</b><br>";
-      msgs.forEach(function(m){ html += "<div class='text-xs my-1'><b>" + (m.sender==="client"?"العميل":"انت") + ":</b> " + esc(m.text) + "</div>"; });
-      html += "<div class='flex gap-2 mt-2'><input id='sup_"+phone+"' placeholder='رد على العميل...' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"replySupport('"+phone+"')\" class='px-3 py-1 bg-slate-900 text-white rounded-lg text-xs font-bold'>رد</button><button onclick=\"whatsappClient('"+phone+"')\" class='px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold'>واتساب</button></div>";
-      d.innerHTML = html;
-      box.appendChild(d);
+function toggleCourierOrders(phone){
+  let box=document.getElementById("corders_"+safePhone(phone)); if(!box) return;
+  if(!box.classList.contains("hidden")){ box.classList.add("hidden"); return; }
+  let mine=allOrdersCache.filter(function(o){ return o.courierPhone===phone; });
+  if(!mine.length){ box.innerHTML="<div class='text-slate-400'>لسه موداش أي أوردر</div>"; }
+  else{
+    box.innerHTML=""; mine.reverse().slice(0,30).forEach(function(o){
+      let div=document.createElement("div"); div.className="p-2 border rounded-lg bg-white";
+      div.innerHTML="<b>"+esc(o.item)+"</b> - "+esc(o.status)+"<br>من: "+esc(o.pickup?o.pickup.building+" "+o.pickup.street:"")+" إلى: "+esc(o.dropoff?o.dropoff.building+" "+o.dropoff.street:"")+"<br>العميل: "+esc(o.clientPhone);
+      box.appendChild(div);
     });
-    let cc = document.getElementById("supportCount");
-    if(cc) cc.textContent = total + " رسالة";
-    if(!total) box.innerHTML = "<div class='text-center text-slate-400 text-xs'>لسه مفيش رسايل دعم</div>";
+  }
+  box.classList.remove("hidden");
+}
+// محادثة المشرف - نفس المكان اللي المندوب بيبعت فيه
+db.ref("wassal_supervisor_chats").on("value", function(s){
+  supChatsMap=s.val()||{};
+  let total=0; Object.values(supChatsMap).forEach(function(c){ if(c.messages) total+=Object.keys(c.messages).length; });
+  if(total>0) playSound();
+  renderCouriers();
+});
+function sendSupMsg(phone){
+  let inp=document.getElementById("msgSup_"+safePhone(phone)); if(!inp) return;
+  let t=inp.value.trim().slice(0,500); if(!t) return;
+  db.ref("wassal_supervisor_chats/"+safePhone(phone)+"/messages").push({sender:"admin", text:t, time:Date.now()});
+  inp.value="";
+}
+function giveMoney(phone){
+  let v=parseFloat(document.getElementById("give_"+safePhone(phone)).value)||0; if(!v||v<=0) return alert("اكتب مبلغ صح");
+  db.ref("wassal_wallet/"+safePhone(phone)).once("value").then(function(snap){
+    let old=(snap.val()&&snap.val().given)||0;
+    db.ref("wassal_wallet/"+safePhone(phone)).set({given:old+v, lastGive:Date.now()}).then(function(){
+      document.getElementById("give_"+safePhone(phone)).value="";
+      alert("تم ✅ حطيتله "+v+" ج - بقى معاه "+(old+v)+" ج");
+    });
   });
 }
-function replySupport(phone){
-  let inp = document.getElementById("sup_"+phone);
-  let t = inp.value.trim();
-  if(!t) return;
-  db.ref("wassal_support/"+phone+"/messages").push({sender:"admin", text:t, time:Date.now()});
-  inp.value = "";
-  alert("تم ✅ رديت على العميل");
+function blockC(phone, blocked){ db.ref("wassal_blocked_couriers/"+safePhone(phone)).set({blocked:blocked}); alert(blocked?"تم الحظر ⏸️":"تم فك الحظر ✅"); }
+function setPaid(phone){
+  let v=parseFloat(document.getElementById("paid_"+safePhone(phone)).value)||0; if(!v||v<=0) return alert("اكتب مبلغ صح");
+  db.ref("wassal_debts/"+safePhone(phone)).once("value").then(function(snap){
+    let oldPaid=(snap.val()&&snap.val().paid)||0;
+    db.ref("wassal_debts/"+safePhone(phone)).set({paid:oldPaid+v}).then(function(){
+      document.getElementById("paid_"+safePhone(phone)).value=""; alert("تم ✅ سجلنا "+v+" ج");
+    });
+  });
 }
+function applySearch(){ let q=document.getElementById("courierSearch").value.trim(); document.querySelectorAll(".courier-card").forEach(function(card){ if(!q){ card.style.display=""; return; } let ph=card.getAttribute("data-phone")||""; let nm=card.getAttribute("data-name")||""; card.style.display=(ph.includes(q)||nm.includes(q))?"":"none"; }); }
+document.getElementById("courierSearch").addEventListener("input", applySearch);
+db.ref("wassal_debts").on("value", function(s){ debtsMap=s.val()||{}; refreshDebts(); updateStats(); });
+db.ref("wassal_wallet").on("value", function(s){ walletMap=s.val()||{}; refreshDebts(); });
+function refreshDebts(){
+  document.querySelectorAll(".courier-card").forEach(function(card){
+    let phone=card.getAttribute("data-phone");
+    let total=ordersDebtMap[phone]||0; let paid=(debtsMap[phone]&&debtsMap[phone].paid)||0; let rem=total-paid;
+    let given=(walletMap[phone]&&walletMap[phone].given)||0; let left=given-rem;
+    let b=card.querySelector(".debt-box"); if(!b) return;
+    b.innerHTML="💰 <b>انت مديله:</b> "+given+" ج<br>🔴 <b>عليه مديونية:</b> "+rem+" ج<br>🟢 <b>فاضله معاه:</b> "+left+" ج<br><span class='text-[11px] text-slate-500'>كل ما يخلص أوردر، المديونية بتزيد، والفاضل معاه بيقل لوحده</span>";
+  });
+}
+function renderSupport(){
+  db.ref("wassal_support").on("value", function(s){
+    let all=s.val()||{}; let box=document.getElementById("supportList"); if(!box) return; let total=0; box.innerHTML="";
+    Object.keys(all).forEach(function(phone){
+      let msgs=Object.values(all[phone].messages||{}); total+=msgs.length;
+      let d=document.createElement("div"); d.className="p-3 border rounded-xl";
+      let html="<b>عميل: "+esc(phone)+"</b><br>";
+      msgs.forEach(function(m){ html+="<div class='text-xs my-1'><b>"+(m.sender==="client"?"العميل":"انت")+":</b> "+esc(m.text)+"</div>"; });
+      html+="<div class='flex gap-2 mt-2'><input id='sup_"+phone+"' placeholder='رد على العميل...' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"replySupport('"+phone+"')\" class='px-3 py-1 bg-slate-900 text-white rounded-lg text-xs font-bold'>رد</button><button onclick=\"whatsappClient('"+phone+"')\" class='px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold'>واتساب</button></div>";
+      d.innerHTML=html; box.appendChild(d);
+    });
+    let cc=document.getElementById("supportCount"); if(cc) cc.textContent=total+" رسالة";
+    if(!total) box.innerHTML="<div class='text-center text-slate-400 text-xs'>لسه مفيش رسايل دعم</div>";
+  });
+}
+function replySupport(phone){ let inp=document.getElementById("sup_"+phone); let t=inp.value.trim(); if(!t) return; db.ref("wassal_support/"+phone+"/messages").push({sender:"admin", text:t, time:Date.now()}); inp.value=""; alert("تم ✅ رديت على العميل"); }
 setTimeout(renderSupport, 800);
-function addCoupon(){ let code = prompt("اكتب كود الكوبون، مثلا: WASSAL10"); if(!code) return; code = code.trim().toUpperCase().slice(0,20); let disc = parseFloat(prompt("الخصم كام جنيه؟")) || 0; if(disc <= 0) return alert("اكتب خصم صح"); db.ref("wassal_coupons/"+code).set({code: code, discount: disc, createdAt: Date.now()}); couponsCache.push({code:code, discount:disc}); alert("تم ✅ الكوبون " + code + " بخصم " + disc + " ج - انت بس اللي شايفه، ابعته واتساب للي انت عايزه"); }
-function showCoupons(){ db.ref("wassal_coupons").once("value").then(function(s){ let all = Object.values(s.val() || {}); if(!all.length) return alert("لسه مفيش كوبونات"); let txt = "الكوبونات:\n"; all.forEach(function(c){ txt += c.code + " - خصم " + c.discount + " ج\n"; }); alert(txt); }); }
-function deleteCoupon(){ let code = prompt("اكتب كود الكوبون اللي عايز تمسحه"); if(!code) return; db.ref("wassal_coupons/"+code.trim().toUpperCase()).remove(); alert("تم ✅ اتمسح"); }
-function setPrice(){ let from = prompt("من فين؟ اكتب المنطقة"); if(!from) return; let to = prompt("إلى فين؟"); if(!to) return; let price = parseFloat(prompt("السعر كام؟")) || 0; if(price <= 0) return alert("اكتب سعر صح"); db.ref("wassal_prices").push({from: from.slice(0,100), to: to.slice(0,100), price: price}); alert("تم ✅ السعر اتسجل"); }
-function showPrices(){ db.ref("wassal_prices").once("value").then(function(s){ let all = Object.values(s.val() || {}); if(!all.length) return alert("لسه مفيش أسعار"); let txt = "الأسعار:\n"; all.forEach(function(p){ txt += p.from + " -> " + p.to + " = " + p.price + " ج\n"; }); alert(txt); }); }
-function backupAll(){ let data = {orders: allOrdersCache, clients: allClientsCache, couriers: allCouriersCache, time: Date.now()}; let blob = new Blob([JSON.stringify(data)], {type:"application/json"}); let a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "wassal_backup.json"; a.click(); alert("تم ✅ النسخة نزلت"); }
-function showAppInfo(){ alert("وصل أي حاجة - إصدار المشرف 1.0\nعدد الأوردرات: " + allOrdersCache.length + "\nعدد العملاء: " + allClientsCache.length + "\nعدد المناديب المقبولين: " + allCouriersCache.length + "\nالشغل: حر 24 ساعة ✅"); }
-function showSettings(){ alert("إعداداتك:\nالشغل: حر 24 ساعة ✅\nأقل أوردر: " + adminSettings.minOrder + " ج\nسعر التوصيل: " + adminSettings.deliveryFee + " ج"); }
-function editDeliveryFee(){ let fee = parseFloat(prompt("سعر التوصيل كام؟", adminSettings.deliveryFee)) || 0; adminSettings.deliveryFee = fee; db.ref("wassal_settings").update({deliveryFee: fee}); alert("تم ✅ سعر التوصيل بقى " + fee + " ج"); }
-function editMinOrder(){ let m = parseFloat(prompt("أقل أوردر كام؟", adminSettings.minOrder)) || 0; adminSettings.minOrder = m; db.ref("wassal_settings").update({minOrder: m}); alert("تم ✅ أقل أوردر بقى " + m + " ج"); }
-function addComplaint(){ let phone = prompt("اكتب رقم العميل اللي اشتكى"); if(!phone) return; let txt = prompt("اكتب الشكوى"); if(!txt) return; db.ref("wassal_complaints").push({phone: safePhone(phone), text: txt.slice(0,500), time: Date.now(), status: "جديد"}); alert("تم ✅ الشكوى اتسجلت"); }
-function showComplaints(){ db.ref("wassal_complaints").once("value").then(function(s){ let all = Object.values(s.val() || {}); if(!all.length) return alert("مفيش شكاوي ✅"); let t = "الشكاوي:\n"; all.forEach(function(c){ t += "- " + c.phone + " : " + c.text + "\n"; }); alert(t); }); }
-function addLoyaltyPoints(){ let phone = prompt("اكتب رقم العميل"); if(!phone) return; let points = parseFloat(prompt("كام نقطة؟")) || 0; if(points<=0) return alert("اكتب نقط صح"); db.ref("wassal_loyalty/"+safePhone(phone)).once("value").then(function(s){ let old = (s.val() && s.val().points) || 0; db.ref("wassal_loyalty/"+safePhone(phone)).set({points: old + points}); alert("تم ✅ بقى عنده " + (old + points) + " نقطة"); }); }
-function showLoyalty(){ let phone = prompt("اكتب رقم العميل"); if(!phone) return; db.ref("wassal_loyalty/"+safePhone(phone)).once("value").then(function(s){ alert("العميل ده عنده " + ((s.val() && s.val().points) || 0) + " نقطة"); }); }
-function addVIPClient(){ let phone = prompt("اكتب رقم العميل المميز VIP"); if(!phone) return; db.ref("wassal_vip/"+safePhone(phone)).set({phone: safePhone(phone), time: Date.now()}); alert("تم ✅ بقى VIP"); }
-function sendBulkMessage(){ let msg = prompt("اكتب الرسالة اللي عايز تبعتها لكل المناديب"); if(!msg) return; if(!confirm("متأكد تبعت دي لكل المناديب؟")) return; allCouriersCache.forEach(function(j){ db.ref("wassal_join_requests/"+safePhone(j.phone)+"/messages").push({sender:"admin", text: msg.slice(0,500)}); }); alert("تم ✅ اتبعتت لكل المناديب"); }
-function searchOrders(){ let q = prompt("اكتب اللي بتدور عليه"); if(!q) return; let found = allOrdersCache.filter(function(o){ return (o.item && o.item.includes(q)) || (o.clientPhone && o.clientPhone.includes(q)); }); if(!found.length) return alert("ملقيتش حاجة"); alert("لقيت " + found.length + " أوردر"); }
-function exportClientsCSV(){ let rows = [["الاسم","الرقم","المنطقة"]]; allClientsCache.forEach(function(c){ rows.push([c.name||"", c.phone||c.clientPhone||"", c.area||""]); }); let csv = "\uFEFF" + rows.map(function(r){ return r.map(function(x){ return '"'+String(x).replace(/"/g,'""')+'"'; }).join(","); }).join("\n"); let a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download = "clients.csv"; a.click(); }
-function exportCouriersCSV(){ let rows = [["الاسم","الرقم","المنطقة","الوسيلة"]]; allCouriersCache.forEach(function(j){ rows.push([j.name||"", j.phone||"", j.area||"", j.vehicle||""]); }); let csv = "\uFEFF" + rows.map(function(r){ return r.map(function(x){ return '"'+String(x).replace(/"/g,'""')+'"'; }).join(","); }).join("\n"); let a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download = "couriers.csv"; a.click(); }
-function countTodayMoney(){ let t = allOrdersCache.filter(isToday); let sum = t.reduce(function(a,o){ return a + (parseFloat(o.total)||0); },0); alert("فلوس النهاردة: " + sum + " ج من " + t.length + " أوردر"); }
-function whatsappCourier(phone){ window.open("https://wa.me/2" + safePhone(phone).replace(/^0/,""), "_blank"); }
-function whatsappClient(phone){ window.open("https://wa.me/2" + safePhone(phone).replace(/^0/,""), "_blank"); }
+function whatsappClient(phone){ window.open("https://wa.me/2"+safePhone(phone).replace(/^0/,""),"_blank"); }
 function refreshAll(){ location.reload(); }
-function addDailyGoal(){ let goal = parseFloat(prompt("هدفك النهاردة كام أوردر؟")) || 0; if(goal<=0) return; db.ref("wassal_settings").update({dailyGoal: goal}); alert("تم ✅ هدف النهاردة: " + goal); }
-function checkDailyGoal(){ let todayCount = allOrdersCache.filter(isToday).length; db.ref("wassal_settings").once("value").then(function(s){ let g = (s.val() && s.val().dailyGoal) || 0; if(!g) return alert("لسه محددتش هدف"); if(todayCount >= g) alert("عاش 🎉 حققت هدف النهاردة!"); else alert("فاضلك " + (g - todayCount) + " أوردر"); }); }
-function addExtraButtons(){
-  let box = document.getElementById("couriers"); if(!box) return;
-  let div = document.createElement("div"); div.className = "flex flex-wrap gap-2 mb-3";
-  div.innerHTML = "<button onclick='addCoupon()' class='px-3 py-1 bg-yellow-400 rounded-lg text-xs font-bold'>🎟️ كوبون جديد</button><button onclick='showCoupons()' class='px-3 py-1 bg-yellow-100 rounded-lg text-xs font-bold'>عرض الكوبونات</button><button onclick='setPrice()' class='px-3 py-1 bg-blue-100 rounded-lg text-xs font-bold'>💰 سعر جديد</button><button onclick='showPrices()' class='px-3 py-1 bg-blue-50 rounded-lg text-xs font-bold'>عرض الأسعار</button><button onclick='backupAll()' class='px-3 py-1 bg-emerald-100 rounded-lg text-xs font-bold'>💾 نسخة احتياطية</button><button onclick='exportClientsCSV()' class='px-3 py-1 bg-slate-200 rounded-lg text-xs font-bold'>⬇️ عملاء Excel</button><button onclick='exportCouriersCSV()' class='px-3 py-1 bg-slate-200 rounded-lg text-xs font-bold'>⬇️ مناديب Excel</button><button onclick='showWeeklyReport()' class='px-3 py-1 bg-purple-100 rounded-lg text-xs font-bold'>📊 تقرير أسبوعي</button><button onclick='showAppInfo()' class='px-3 py-1 bg-white border rounded-lg text-xs font-bold'>ℹ️ معلومات التطبيق</button><button onclick='showSettings()' class='px-3 py-1 bg-white border rounded-lg text-xs font-bold'>⚙️ الإعدادات</button><button onclick='editDeliveryFee()' class='px-3 py-1 bg-white border rounded-lg text-xs font-bold'>سعر التوصيل</button><button onclick='addComplaint()' class='px-3 py-1 bg-red-100 rounded-lg text-xs font-bold'>😡 شكوى جديدة</button><button onclick='showComplaints()' class='px-3 py-1 bg-red-50 rounded-lg text-xs font-bold'>عرض الشكاوي</button><button onclick='addLoyaltyPoints()' class='px-3 py-1 bg-yellow-100 rounded-lg text-xs font-bold'>⭐ نقط ولاء</button><button onclick='addVIPClient()' class='px-3 py-1 bg-purple-600 text-white rounded-lg text-xs font-bold'>👑 VIP</button><button onclick='sendBulkMessage()' class='px-3 py-1 bg-red-100 rounded-lg text-xs font-bold'>📢 رسالة لكل المناديب</button><button onclick='searchOrders()' class='px-3 py-1 bg-white border rounded-lg text-xs font-bold'>🔍 بحث</button><button onclick='countTodayMoney()' class='px-3 py-1 bg-white border rounded-lg text-xs font-bold'>💰 فلوس النهاردة</button><button onclick='addDailyGoal()' class='px-3 py-1 bg-amber-400 rounded-lg text-xs font-bold'>🎯 هدف النهاردة</button><button onclick='checkDailyGoal()' class='px-3 py-1 bg-amber-100 rounded-lg text-xs font-bold'>شوف الهدف</button><button onclick='refreshAll()' class='px-3 py-1 bg-white border rounded-lg text-xs font-bold'>🔄 ريفريش</button>";
-  box.parentNode.insertBefore(div, box);
-}
-setTimeout(addExtraButtons, 800);
 console.log("وصل أي حاجة - المشرف شغال ✅");
 </script>
 </body>
