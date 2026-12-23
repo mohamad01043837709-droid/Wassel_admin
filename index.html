@@ -44,6 +44,7 @@
 <div id="orders" class="space-y-3 mt-3 text-sm"></div>
 </div>
 <div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">المناديب - حظر / مديونية <span id="courierCount" class="text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-800">0 مندوب</span></h2><input id="courierSearch" placeholder="🔍 ابحث عن مندوب برقمه..." class="w-full px-3 py-2 rounded-xl border text-sm mt-3"><div id="couriers" class="space-y-3 mt-3 text-sm"></div></div>
+<div class="bg-white rounded-2xl border p-5"><h2 class="font-extrabold">💬 رسايل الدعم <span id="supportCount" class="text-xs px-2 py-1 bg-red-100 rounded-full">0 رسالة</span></h2><div id="supportList" class="space-y-3 mt-3 text-sm"></div></div>
 <div id="detailBox" class="hidden bg-white rounded-2xl border p-5"><div class="flex justify-between items-center"><h2 id="detailTitle" class="font-extrabold">التفاصيل</h2><button onclick="closeDetail()" class="px-3 py-1 bg-slate-900 text-white rounded-lg text-sm">إغلاق ✕</button></div><div id="detailContent" class="mt-3 text-sm space-y-2"></div></div>
 </main>
 <script>
@@ -200,7 +201,6 @@ function getMonthlyReport(){ let now = new Date(); let monthAgo = new Date(now.g
 function showWeeklyReport(){ let w = getWeeklyReport(); let m = getMonthlyReport(); let html = "<b>تقرير الأسبوع:</b><br>عدد الأوردرات: "+w.count+"<br>فلوس: "+w.money+" ج<br>تمت: "+w.done+" - معلقة: "+w.pending+"<br><hr><b>تقرير الشهر:</b><br>عدد الأوردرات: "+m.count+"<br>فلوس: "+m.money+" ج<br>تمت: "+m.done; openDetail("التقارير", html); }
 function getTopCourier(){ let map = {}; allOrdersCache.forEach(function(o){ if(o.courierPhone && isDone(o)){ map[o.courierPhone] = (map[o.courierPhone]||0)+1; } }); let top = ""; let max = 0; Object.keys(map).forEach(function(ph){ if(map[ph] > max){ max = map[ph]; top = ph; } }); if(!top) return null; return {phone: top, name: courierNameMap[top] || top, count: max}; }
 function showTopCourier(){ let t = getTopCourier(); if(!t) return alert("لسه مفيش أوردرات تمت"); alert("🏆 أحسن مندوب: " + t.name + " - " + t.count + " أوردر"); }
-function getTopClient(){ let map = {}; allOrdersCache.forEach(function(o){ if(o.clientPhone){ map[o.clientPhone] = (map[o.clientPhone]||0)+1; } }); let top = ""; let max = 0; Object.keys(map).forEach(function(ph){ if(map[ph] > max){ max = map[ph]; top = ph; } }); if(!top) return null; return {phone: top, name: (clientMap[top] && clientMap[top].name) || top, count: max}; }
 document.getElementById("orderSearch").addEventListener("input", renderOrders);
 document.getElementById("orderFilter").addEventListener("change", renderOrders);
 db.ref("wassal_orders").on("value", function(s){
@@ -233,10 +233,38 @@ function applySearch(){ let q = document.getElementById("courierSearch").value.t
 document.getElementById("courierSearch").addEventListener("input", applySearch);
 db.ref("wassal_debts").on("value", function(s){ debtsMap = s.val() || {}; refreshDebts(); updateStats(); });
 function refreshDebts(){ document.querySelectorAll(".courier-card").forEach(function(card){ let phone = card.getAttribute("data-phone"); let total = ordersDebtMap[phone] || 0; let paid = (debtsMap[phone] && debtsMap[phone].paid) || 0; let rem = total - paid; let b = card.querySelector(".debt-box"); if(!b) return; if(rem < 0){ b.innerHTML = "🟢 ليه عندك رصيد: "+(-rem)+" ج"; } else if(rem > 0){ b.innerHTML = "🔴 الباقي عليه: "+rem+" ج"; } else { b.innerHTML = "✅ مفيش عليه حاجة"; } }); }
-let deferredPrompt = null; let installBtn = document.getElementById("installBtn");
-window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); deferredPrompt = e; if(installBtn) installBtn.classList.remove("hidden"); });
-if(installBtn) installBtn.addEventListener("click", function(){ if(deferredPrompt) deferredPrompt.prompt(); else alert("دوس 3 نقط فوق، وبعدها تثبيت التطبيق"); });
-// ===== كوبونات وأسعار وملاحظات =====
+function renderSupport(){
+  db.ref("wassal_support").on("value", function(s){
+    let all = s.val() || {};
+    let box = document.getElementById("supportList");
+    if(!box) return;
+    let total = 0;
+    box.innerHTML = "";
+    Object.keys(all).forEach(function(phone){
+      let msgs = Object.values(all[phone].messages || {});
+      total += msgs.length;
+      let d = document.createElement("div");
+      d.className = "p-3 border rounded-xl";
+      let html = "<b>عميل: " + esc(phone) + "</b><br>";
+      msgs.forEach(function(m){ html += "<div class='text-xs my-1'><b>" + (m.sender==="client"?"العميل":"انت") + ":</b> " + esc(m.text) + "</div>"; });
+      html += "<div class='flex gap-2 mt-2'><input id='sup_"+phone+"' placeholder='رد على العميل...' class='flex-1 px-2 py-1 border rounded-lg text-sm'><button onclick=\"replySupport('"+phone+"')\" class='px-3 py-1 bg-slate-900 text-white rounded-lg text-xs font-bold'>رد</button><button onclick=\"whatsappClient('"+phone+"')\" class='px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold'>واتساب</button></div>";
+      d.innerHTML = html;
+      box.appendChild(d);
+    });
+    let cc = document.getElementById("supportCount");
+    if(cc) cc.textContent = total + " رسالة";
+    if(!total) box.innerHTML = "<div class='text-center text-slate-400 text-xs'>لسه مفيش رسايل دعم</div>";
+  });
+}
+function replySupport(phone){
+  let inp = document.getElementById("sup_"+phone);
+  let t = inp.value.trim();
+  if(!t) return;
+  db.ref("wassal_support/"+phone+"/messages").push({sender:"admin", text:t, time:Date.now()});
+  inp.value = "";
+  alert("تم ✅ رديت على العميل");
+}
+setTimeout(renderSupport, 800);
 function addCoupon(){ let code = prompt("اكتب كود الكوبون، مثلا: WASSAL10"); if(!code) return; code = code.trim().toUpperCase().slice(0,20); let disc = parseFloat(prompt("الخصم كام جنيه؟")) || 0; if(disc <= 0) return alert("اكتب خصم صح"); db.ref("wassal_coupons/"+code).set({code: code, discount: disc, createdAt: Date.now()}); couponsCache.push({code:code, discount:disc}); alert("تم ✅ الكوبون " + code + " بخصم " + disc + " ج - انت بس اللي شايفه، ابعته واتساب للي انت عايزه"); }
 function showCoupons(){ db.ref("wassal_coupons").once("value").then(function(s){ let all = Object.values(s.val() || {}); if(!all.length) return alert("لسه مفيش كوبونات"); let txt = "الكوبونات:\n"; all.forEach(function(c){ txt += c.code + " - خصم " + c.discount + " ج\n"; }); alert(txt); }); }
 function deleteCoupon(){ let code = prompt("اكتب كود الكوبون اللي عايز تمسحه"); if(!code) return; db.ref("wassal_coupons/"+code.trim().toUpperCase()).remove(); alert("تم ✅ اتمسح"); }
@@ -254,15 +282,12 @@ function showLoyalty(){ let phone = prompt("اكتب رقم العميل"); if(!
 function addVIPClient(){ let phone = prompt("اكتب رقم العميل المميز VIP"); if(!phone) return; db.ref("wassal_vip/"+safePhone(phone)).set({phone: safePhone(phone), time: Date.now()}); alert("تم ✅ بقى VIP"); }
 function sendBulkMessage(){ let msg = prompt("اكتب الرسالة اللي عايز تبعتها لكل المناديب"); if(!msg) return; if(!confirm("متأكد تبعت دي لكل المناديب؟")) return; allCouriersCache.forEach(function(j){ db.ref("wassal_join_requests/"+safePhone(j.phone)+"/messages").push({sender:"admin", text: msg.slice(0,500)}); }); alert("تم ✅ اتبعتت لكل المناديب"); }
 function searchOrders(){ let q = prompt("اكتب اللي بتدور عليه"); if(!q) return; let found = allOrdersCache.filter(function(o){ return (o.item && o.item.includes(q)) || (o.clientPhone && o.clientPhone.includes(q)); }); if(!found.length) return alert("ملقيتش حاجة"); alert("لقيت " + found.length + " أوردر"); }
-function showNotes(){ let n = allOrdersCache.filter(function(o){ return o.note; }); if(!n.length) return alert("مفيش ملاحظات"); let t = ""; n.forEach(function(o){ t += "- " + o.item + " : " + o.note + "\n"; }); alert(t); }
 function exportClientsCSV(){ let rows = [["الاسم","الرقم","المنطقة"]]; allClientsCache.forEach(function(c){ rows.push([c.name||"", c.phone||c.clientPhone||"", c.area||""]); }); let csv = "\uFEFF" + rows.map(function(r){ return r.map(function(x){ return '"'+String(x).replace(/"/g,'""')+'"'; }).join(","); }).join("\n"); let a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download = "clients.csv"; a.click(); }
 function exportCouriersCSV(){ let rows = [["الاسم","الرقم","المنطقة","الوسيلة"]]; allCouriersCache.forEach(function(j){ rows.push([j.name||"", j.phone||"", j.area||"", j.vehicle||""]); }); let csv = "\uFEFF" + rows.map(function(r){ return r.map(function(x){ return '"'+String(x).replace(/"/g,'""')+'"'; }).join(","); }).join("\n"); let a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download = "couriers.csv"; a.click(); }
 function countTodayMoney(){ let t = allOrdersCache.filter(isToday); let sum = t.reduce(function(a,o){ return a + (parseFloat(o.total)||0); },0); alert("فلوس النهاردة: " + sum + " ج من " + t.length + " أوردر"); }
 function whatsappCourier(phone){ window.open("https://wa.me/2" + safePhone(phone).replace(/^0/,""), "_blank"); }
 function whatsappClient(phone){ window.open("https://wa.me/2" + safePhone(phone).replace(/^0/,""), "_blank"); }
-function callCourier(phone){ window.location.href = "tel:" + safePhone(phone); }
 function refreshAll(){ location.reload(); }
-function clearCache(){ if(!confirm("متأكد تمسح الكاش؟")) return; localStorage.clear(); alert("تم ✅ اعمل ريفريش"); }
 function addDailyGoal(){ let goal = parseFloat(prompt("هدفك النهاردة كام أوردر؟")) || 0; if(goal<=0) return; db.ref("wassal_settings").update({dailyGoal: goal}); alert("تم ✅ هدف النهاردة: " + goal); }
 function checkDailyGoal(){ let todayCount = allOrdersCache.filter(isToday).length; db.ref("wassal_settings").once("value").then(function(s){ let g = (s.val() && s.val().dailyGoal) || 0; if(!g) return alert("لسه محددتش هدف"); if(todayCount >= g) alert("عاش 🎉 حققت هدف النهاردة!"); else alert("فاضلك " + (g - todayCount) + " أوردر"); }); }
 function addExtraButtons(){
