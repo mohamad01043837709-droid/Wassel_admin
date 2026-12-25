@@ -1,100 +1,655 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090f1d"><meta name="description" content="وصل أي حاجة - المشرف"><style>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a12">
+<title>وصل — لوحة المشرف</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--bg:#070a12;--card:#111a2e;--card2:#182338;--bd:#243049;--tx:#e8ecf5;--mut:#8a95b0;--gold:#f5b942;--gold2:#e8a320;--ok:#10b981;--err:#ef4444;--warn:#f59e0b;--blue:#3b82f6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;overflow-x:hidden}
+.hidden{display:none!important}
+#loader{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:24px;z-index:9999}
+.logo{font-size:56px;font-weight:900;background:linear-gradient(90deg,#f5b942 0%,#fff5d0 50%,#f5b942 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sh 2s linear infinite}
+@keyframes sh{0%{background-position:200% center}100%{background-position:-200% center}}
+.bar{width:180px;height:4px;background:#182338;border-radius:2px;overflow:hidden}
+.fill{height:100%;width:40%;background:linear-gradient(90deg,var(--gold),var(--gold2));animation:ld 1.2s ease-in-out infinite}
+@keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(350%)}}
+.screen{padding:16px;max-width:920px;margin:0 auto;padding-bottom:110px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;margin-bottom:14px}
+h1,h2,h3{margin:0 0 12px;font-weight:800}
+h1{font-size:22px}h2{font-size:17px}h3{font-size:15px;color:var(--gold)}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px;font-weight:600}
+input,textarea,select{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;color:var(--tx);font-size:15px;font-family:inherit;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+.field{margin-bottom:12px}
+button{width:100%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a1200;border:none;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;transition:transform .15s}
+button:active{transform:scale(.98)}
+button.ghost{background:var(--card2);color:var(--tx);border:1px solid var(--bd)}
+button.danger{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
+button.ok{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
+button.blue{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
+button.sm{padding:8px 10px;font-size:12px;border-radius:8px;width:auto}
+button:disabled{opacity:.5;cursor:not-allowed}
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding:6px 0 max(8px,env(safe-area-inset-bottom));z-index:100;overflow-x:auto}
+.nav button{background:none;color:var(--mut);border:none;flex:1;min-width:62px;padding:6px 4px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button.active{color:var(--gold)}
+.nav .ico{font-size:18px}
+.hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.brand{font-size:22px;font-weight:900;color:var(--gold)}
+.brand small{color:var(--mut);font-size:11px;font-weight:500;display:block}
+.icon-btn{width:40px;height:40px;border-radius:10px;background:var(--card);border:1px solid var(--bd);color:var(--tx);display:grid;place-items:center;font-size:18px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;text-align:center}
+.stat .num{font-size:22px;font-weight:900;color:var(--gold)}
+.stat .lbl{font-size:12px;color:var(--mut);margin-top:4px}
+.item{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px}
+.item .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap}
+.b-pending{background:rgba(245,185,66,.15);color:var(--gold)}
+.b-accepted{background:rgba(16,185,129,.15);color:var(--ok)}
+.b-picked{background:rgba(59,130,246,.15);color:#60a5fa}
+.b-delivered{background:rgba(16,185,129,.2);color:var(--ok)}
+.b-cancelled{background:rgba(239,68,68,.15);color:var(--err)}
+.b-active{background:rgba(16,185,129,.15);color:var(--ok)}
+.b-blocked{background:rgba(239,68,68,.15);color:var(--err)}
+.b-rejected{background:rgba(138,149,176,.15);color:var(--mut)}
+.sum{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--bd);font-size:14px;gap:8px}
+.sum:last-child{border:none}
+.muted{color:var(--mut);font-size:13px}
+.center{text-align:center}
+.mt{margin-top:10px}
+.flex{display:flex;gap:8px;flex-wrap:wrap}
+.flex>*{flex:1;min-width:110px}
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-100px);background:var(--card2);border:1px solid var(--gold);padding:12px 20px;border-radius:12px;font-size:14px;font-weight:600;z-index:10000;transition:transform .3s;max-width:90vw}
+#toast.show{transform:translateX(-50%) translateY(0)}
+.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px}
+.tabs button{width:auto;padding:8px 14px;font-size:13px;background:var(--card);color:var(--mut);border:1px solid var(--bd)}
+.tabs button.active{background:var(--gold);color:#1a1200}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:2000;display:flex;align-items:flex-end;justify-content:center}
+.modal-box{background:var(--card);width:100%;max-width:560px;max-height:88vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.modal-hdr{padding:14px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px}
+.msg{margin-bottom:8px;padding:8px 12px;border-radius:12px;max-width:80%;word-wrap:break-word;font-size:14px}
+.msg.driver{background:var(--card2)}
+.msg.admin{background:var(--gold);color:#1a1200;margin-left:auto}
+</style>
+</head>
+<body>
 
-:root{--bg:#090f1d;--surface:#111c30;--surface2:#172640;--line:#263a59;--text:#f4f7ff;--muted:#9aacc8;--mint:#5ce1b5;--blue:#78a9ff;--gold:#ffd166;--red:#ff6b83;--shadow:0 22px 60px #0005}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#25456a66,transparent 38%),var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Segoe UI",Arial}
-button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:14px;padding:12px 18px;font-weight:800;color:#071a20;background:linear-gradient(135deg,var(--mint),#a0f5d7);box-shadow:0 8px 24px #5ce1b522}button.secondary{background:#203451;color:var(--text);border:1px solid var(--line);box-shadow:none}button.danger{background:#54293a;color:#ffe4e9;box-shadow:none}button:disabled{opacity:.45;cursor:not-allowed}
-a{color:var(--mint)}.shell{max-width:1180px;margin:auto;padding:22px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0 25px}.brand{display:flex;align-items:center;gap:12px}.mark{height:48px;width:48px;border-radius:17px;background:linear-gradient(140deg,var(--mint),var(--blue));display:grid;place-items:center;color:#061722;font-size:27px;font-weight:1000;box-shadow:0 12px 32px #5ce1b533}.brand strong{font-size:18px;display:block}.brand small{color:var(--muted)}.role{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--muted);font-size:12px}
-.hero{border:1px solid var(--line);border-radius:28px;padding:clamp(22px,5vw,46px);background:linear-gradient(120deg,#172943,#101a2d 65%,#132b38);box-shadow:var(--shadow);position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:#5ce1b511;left:-80px;top:-100px}.eyebrow{color:var(--mint);font-weight:800;font-size:13px;letter-spacing:.3px}h1{font-size:clamp(30px,5vw,54px);line-height:1.15;margin:10px 0 12px;max-width:760px}h2{font-size:21px;margin:0 0 15px}p{margin:8px 0}.muted{color:var(--muted)}.hero p{max-width:680px;color:#c0cde1}
-.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-top:18px}.card{background:linear-gradient(180deg,#14223a,#101a2c);border:1px solid var(--line);border-radius:22px;padding:20px;min-width:0;box-shadow:0 12px 34px #0002}.s12{grid-column:span 12}.s8{grid-column:span 8}.s6{grid-column:span 6}.s4{grid-column:span 4}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{font-size:30px;font-weight:900;letter-spacing:-1px}.stat small{display:block;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}
-label{display:block;font-size:13px;color:#bdcbe0;margin:12px 0 6px}input,select,textarea{width:100%;border:1px solid var(--line);border-radius:13px;background:#091426;color:var(--text);padding:12px 13px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--mint);box-shadow:0 0 0 3px #5ce1b51a}textarea{resize:vertical}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.notice{padding:13px 15px;border-radius:14px;background:#332e1d;border:1px solid #65562c;color:#ffe7a4;font-size:13px}.success{background:#12352f;border-color:#246d5a;color:#b4f6dc}.error{background:#401f2b;border-color:#713346;color:#ffd1dc}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tabs button{background:#1a2a44;color:#dce8fa;border:1px solid var(--line);box-shadow:none;padding:9px 14px}.tabs button.active{background:var(--mint);color:#071a20;border-color:transparent}.pane{display:none}.pane.active{display:block}.item{display:flex;justify-content:space-between;align-items:center;gap:14px;border:1px solid var(--line);border-radius:15px;padding:14px;background:#0c1729;margin:9px 0}.pill{border-radius:99px;background:#1b4540;color:#aaf1d9;padding:5px 10px;font-size:11px;white-space:nowrap}.footer{text-align:center;color:#71839f;font-size:12px;padding:28px 8px}.hidden{display:none!important}.authbox{max-width:500px;margin:24px auto}.tiny{font-size:12px}.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.inline input{flex:1}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:600px}th,td{text-align:right;padding:12px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px}
-@media(max-width:760px){.shell{padding:14px}.s8,.s6,.s4{grid-column:span 12}.topbar{align-items:flex-start}.formgrid{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.item{align-items:flex-start;flex-direction:column}.hero{border-radius:22px}}
+<div id="loader"><div class="logo">وصل</div><div class="bar"><div class="fill"></div></div></div>
 
-</style><title>لوحة المشرف | وصل أي حاجة</title></head><body data-app="admin"><main class="shell"><header class="topbar"><div class="brand"><div class="mark">و</div><div><strong>وصل أي حاجة</strong><small>المشرف</small></div></div><div class="inline"><span class="role" id="connectionState">جاري الاتصال</span><button class="secondary" id="installBtn" hidden>تثبيت التطبيق</button></div></header>
-<section class="hero"><div class="eyebrow">الإدارة المركزية • صلاحية المشرف الرئيسي</div><h1>كل تفاصيل التشغيل،<br>تحت سيطرتك.</h1><p>إدارة الطلبات والمندوبين والعملاء والتسويات والتسعير والمحادثات والتقارير من لوحة واحدة.</p><div class="actions"><button id="adminSignOut" class="secondary">تسجيل الخروج</button></div></section>
-<section class="card authbox" id="adminAuth"><h2>دخول المشرف</h2><p class="notice">الدخول يتطلب حسابًا تم منحه صلاحية المشرف من خلال أداة الإعداد الآمنة. لا يوجد تسجيل مشرف ذاتي.</p><label>البريد الإلكتروني</label><input id="adminEmail" type="email"><label>كلمة المرور</label><input id="adminPassword" type="password"><button id="adminLogin">دخول لوحة التحكم</button><p id="adminMsg" class="tiny muted"></p></section>
-<section id="adminArea" class="hidden"><div class="tabs"><button class="active" data-tab="dashboard">الرئيسية</button><button data-tab="orders">الطلبات</button><button data-tab="drivers">المندوبون</button><button data-tab="customers">العملاء</button><button data-tab="finance">الخزينة</button><button data-tab="broadcast">رسائل جماعية</button><button data-tab="settings">التسعير والإعدادات</button><button data-tab="audit">سجل العمليات</button></div>
-<div class="card pane active" id="pane-dashboard"><h2>نظرة عامة</h2><div id="dashStats" class="stats"></div><div id="recentOrders"></div></div>
-<div class="card pane" id="pane-orders"><h2>إدارة الطلبات</h2><div id="adminOrders"></div></div>
-<div class="card pane" id="pane-drivers"><h2>إدارة المندوبين</h2><div class="inline"><input id="driverSearch" placeholder="ابحث برقم هاتف المندوب"><button id="searchDriver">بحث</button></div><div id="driverResults"></div></div>
-<div class="card pane" id="pane-customers"><h2>إدارة العملاء</h2><div class="inline"><input id="customerSearch" placeholder="ابحث برقم هاتف العميل"><button id="searchCustomer">بحث</button></div><div id="customerResults"></div></div>
-<div class="card pane" id="pane-finance"><h2>الخزينة والتسويات</h2><div id="financeList"></div><h2>إضافة أو تسوية رصيد</h2><div class="formgrid"><div><label>UID المندوب</label><input id="ledgerUid"></div><div><label>المبلغ بالجنيه</label><input id="ledgerAmount" type="number" step=".01"></div><div><label>نوع الحركة</label><select id="ledgerType"><option value="credit">إضافة رصيد للمندوب / استلام دفعة</option><option value="debit">تسجيل مديونية</option></select></div><div><label>ملاحظة</label><input id="ledgerNote"></div></div><button id="postLedger">تسجيل الحركة</button></div>
-<div class="card pane" id="pane-broadcast"><h2>رسالة جماعية</h2><label>المستهدفون</label><select id="broadcastAudience"><option value="drivers">المندوبون فقط</option><option value="customers">العملاء فقط</option></select><label>الرسالة</label><textarea id="broadcastText" rows="4"></textarea><button id="sendBroadcast">إرسال الرسالة</button><p class="muted tiny">إرسال نص جماعي داخل التطبيق. إرسال صور/ملفات يتطلب Storage وواجهة رفع مخصصة.</p></div>
-<div class="card pane" id="pane-settings"><h2>إعدادات التسعير</h2><div class="formgrid"><div><label>أول كيلومتر (جنيه)</label><input id="firstKm" type="number" step=".01"></div><div><label>كل كيلومتر إضافي (جنيه)</label><input id="nextKm" type="number" step=".01"></div><div><label>عمولة التطبيق %</label><input id="commission" type="number" min="0" max="100" step=".1"></div><div><label>حد مديونية المندوب</label><input id="debtLimit" type="number" step=".01"></div></div><button id="saveSettings">حفظ الإعدادات</button></div>
-<div class="card pane" id="pane-audit"><h2>سجل العمليات الحساسة</h2><div id="auditList"></div></div></section>
-<footer class="footer">وصل أي حاجة © — خدمة توصيل متعددة الاستخدامات</footer></main><script type="module">
+<div id="app" class="screen hidden">
+  <div class="hdr">
+    <div class="brand">وصل<small>لوحة التحكم — المشرف</small></div>
+    <div style="display:flex;gap:8px">
+      <button class="icon-btn" id="btnInstall" style="display:none">⬇️</button>
+      <button class="icon-btn" id="btnSound">🔔</button>
+    </div>
+  </div>
 
-// إعدادات Firebase Web العامة للمشروع الحالي. الحماية الفعلية في Authentication وDatabase Rules.
-const firebaseConfig = {
-  "apiKey": "AIzaSyCQcnlOxguN-gEW9Yf_Mr5GDjKFbqDsHg",
-  "authDomain": "saree3-d9156.firebaseapp.com",
-  "databaseURL": "https://saree3-d9156-default-rtdb.firebaseio.com",
-  "projectId": "saree3-d9156",
-  "storageBucket": "saree3-d9156.firebasestorage.app",
-  "messagingSenderId": "110861858344",
-  "appId": "1:110861858344:web:e23c3fc0d2323b5825a71d"
+  <!-- DASHBOARD -->
+  <div id="tabDash">
+    <div class="grid">
+      <div class="stat"><div class="num" id="stOrders">0</div><div class="lbl">إجمالي الطلبات</div></div>
+      <div class="stat"><div class="num" id="stPending">0</div><div class="lbl">طلبات جديدة</div></div>
+      <div class="stat"><div class="num" id="stActiveDrivers">0</div><div class="lbl">مناديب نشطين</div></div>
+      <div class="stat"><div class="num" id="stPendingDrivers">0</div><div class="lbl">طلبات انضمام</div></div>
+      <div class="stat"><div class="num" id="stDelivered">0</div><div class="lbl">تم التسليم</div></div>
+      <div class="stat"><div class="num" id="stRevenue">0</div><div class="lbl">إجمالي التوصيل (ج)</div></div>
+    </div>
+    <div class="card">
+      <h2>⏳ طلبات الانضمام الجديدة</h2>
+      <div id="joinRequests"></div>
+    </div>
+  </div>
+
+  <!-- ORDERS -->
+  <div id="tabOrders" class="hidden">
+    <h2>الطلبات</h2>
+    <div class="tabs" id="orderFilters">
+      <button data-f="all" class="active">الكل</button>
+      <button data-f="pending">جديد</button>
+      <button data-f="accepted">مقبول</button>
+      <button data-f="picked">في الطريق</button>
+      <button data-f="delivered">تم التسليم</button>
+      <button data-f="cancelled">ملغي</button>
+    </div>
+    <div id="ordersList"></div>
+  </div>
+
+  <!-- DRIVERS -->
+  <div id="tabDrivers" class="hidden">
+    <h2>المناديب</h2>
+    <div class="card">
+      <label>🔍 ابحث برقم المندوب</label>
+      <input id="searchDriverPhone" placeholder="01xxxxxxxxx" inputmode="numeric">
+      <button class="mt" id="btnSearchDriver">بحث</button>
+    </div>
+    <div id="driverDetails"></div>
+    <div id="driversList"></div>
+  </div>
+
+  <!-- CUSTOMERS -->
+  <div id="tabCustomers" class="hidden">
+    <h2>العملاء</h2>
+    <div id="customersList"></div>
+  </div>
+
+  <!-- CHATS -->
+  <div id="tabChats" class="hidden">
+    <h2>المحادثات</h2>
+    <div id="chatsList"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="tabSettings" class="hidden">
+    <h2>إعدادات الأسعار والحدود</h2>
+    <div class="card">
+      <div class="field"><label>الرسوم الأساسية (جنيه)</label><input id="setBaseFee" type="number" step="0.5"></div>
+      <div class="field"><label>سعر الكيلو بعد أول كيلو (جنيه)</label><input id="setPerKm" type="number" step="0.5"></div>
+      <div class="field"><label>نسبة العمولة من التوصيل (%)</label><input id="setCommission" type="number" step="1"></div>
+      <div class="field"><label>الحد الأقصى للمديونية (جنيه)</label><input id="setMaxDebt" type="number" step="1"></div>
+      <div class="field"><label>الحد الأقصى للرفض اليومي</label><input id="setMaxRejects" type="number" step="1"></div>
+      <button id="btnSaveSettings">💾 حفظ الإعدادات</button>
+    </div>
+  </div>
+</div>
+
+<nav class="nav hidden" id="nav">
+  <button data-tab="Dash" class="active"><span class="ico">📊</span>الرئيسية</button>
+  <button data-tab="Orders"><span class="ico">📋</span>الطلبات</button>
+  <button data-tab="Drivers"><span class="ico">🛵</span>المناديب</button>
+  <button data-tab="Customers"><span class="ico">👥</span>العملاء</button>
+  <button data-tab="Chats"><span class="ico">💬</span>المحادثات</button>
+  <button data-tab="Settings"><span class="ico">⚙️</span>الإعدادات</button>
+</nav>
+
+<!-- CHAT MODAL -->
+<div id="chatModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <b id="chatTitle">محادثة</b>
+      <button class="icon-btn" id="chatClose" style="width:36px;height:36px">✕</button>
+    </div>
+    <div id="chatMessages" class="chat-msgs"></div>
+    <div style="padding:12px;border-top:1px solid var(--bd);display:flex;gap:8px">
+      <input id="chatInput" placeholder="اكتب رسالتك...">
+      <button id="chatSend" class="sm" style="padding:12px 16px">إرسال</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getDatabase, ref, set, get, update, onValue } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+
+const cfg = {"apiKey":"AIzaSyCQcnlOxguN-gEWY9Wf_Mr5GDjKFbqDsHg","authDomain":"saree3-d9156.firebaseapp.com","databaseURL":"https://saree3-d9156-default-rtdb.firebaseio.com","projectId":"saree3-d9156","storageBucket":"saree3-d9156.firebasestorage.app","messagingSenderId":"110861858344","appId":"1:110861858344:web:e23c3fc0d2323b5825a71d"};
+const db = getDatabase(initializeApp(cfg));
+
+const DEFAULTS = {baseFee:15, perKm:7, commissionRate:0.2, maxDebt:200, maxRejectsPerDay:10};
+let settings = {...DEFAULTS};
+let allOrders = {}, allDrivers = {}, allCustomers = {}, allChats = {};
+let soundOn = true, orderFilter = 'all', activeChatPhone = null, unsubChat = null;
+let map = null, mapOrderId = null, openMapId = null;
+
+const statusNames = {pending:'جديد', accepted:'مقبول', picked:'في الطريق', delivered:'تم التسليم', cancelled:'ملغي'};
+const driverStatusNames = {pending:'قيد المراجعة', active:'نشط', blocked:'موقوف', rejected:'مرفوض'};
+
+let audioCtx;
+function beep(){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.frequency.value = 880; o.type = 'sine';
+    g.gain.setValueAtTime(.22, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + .35);
+    o.start(); o.stop(audioCtx.currentTime + .35);
+  }catch(e){}
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+// PWA
+const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5b942"/><stop offset="1" stop-color="#e8a320"/></linearGradient></defs><rect width="192" height="192" rx="42" fill="#070a12"/><rect x="52" y="52" width="88" height="88" rx="18" fill="url(#g)"/><text x="96" y="118" font-size="52" font-weight="900" text-anchor="middle" fill="#070a12">م</text></svg>`;
+const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSvg)));
+const manifest = {name:'وصل — المشرف', short_name:'وصل مشرف', start_url:'.', display:'standalone', background_color:'#070a12', theme_color:'#f5b942', icons:[{src:iconUrl,sizes:'192x192',type:'image/svg+xml'},{src:iconUrl,sizes:'512x512',type:'image/svg+xml'}]};
+const link = document.createElement('link'); link.rel = 'manifest';
+link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'}));
+document.head.appendChild(link);
+
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; document.getElementById('btnInstall').style.display = 'block'; });
+document.getElementById('btnInstall').onclick = async () => {
+  if(!installPrompt) return toast('افتح من قائمة المتصفح > إضافة للشاشة الرئيسية');
+  installPrompt.prompt();
+  const r = await installPrompt.userChoice;
+  if(r.outcome === 'accepted') toast('تم التثبيت ✅');
+  installPrompt = null; document.getElementById('btnInstall').style.display = 'none';
 };
 
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import {getAuth,onAuthStateChanged,RecaptchaVerifier,signInWithPhoneNumber,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {getDatabase,ref,onValue} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
-import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js';
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),fn=getFunctions(app);
-const $=id=>document.getElementById(id), appType=document.body.dataset.app;
-const call=(name,data={})=>httpsCallable(fn,name)(data).then(r=>r.data);
-const msg=(id,text,kind='')=>{if($(id)){$(id).textContent=text;$(id).className='tiny '+(kind||'muted')}};
-// Service worker disabled in this single-file test build.
-let deferredInstall=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if($('installBtn'))$('installBtn').hidden=false});
-$('installBtn')?.addEventListener('click',async()=>{if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').hidden=true}});
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.pane').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('pane-'+b.dataset.tab)?.classList.add('active')}));
-const govs=['القاهرة','الجيزة','القليوبية','الإسكندرية','البحيرة','مطروح','دمياط','الدقهلية','كفر الشيخ','الغربية','المنوفية','الشرقية','الإسماعيلية','بورسعيد','السويس','شمال سيناء','جنوب سيناء','بني سويف','الفيوم','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','الوادي الجديد'];
-['fromGov','toGov'].forEach(id=>{if($(id))$(id).innerHTML='<option value="">اختر المحافظة</option>'+govs.map(x=>`<option>${x}</option>`).join('')});
-let confirmation=null, recaptcha=null;
-if($('sendOtp')){
-  $('sendOtp').onclick=async()=>{try{const phone=$('phone').value.trim();if(!/^\+20\d{10}$/.test(phone))throw Error('اكتب الرقم بصيغة دولية مثل +201xxxxxxxxx');if(!recaptcha)recaptcha=new RecaptchaVerifier(auth,'recaptcha-container',{size:'normal'});confirmation=await signInWithPhoneNumber(auth,phone,recaptcha);$('otpArea').classList.remove('hidden');msg('authMsg','تم إرسال الكود. قد تستغرق الرسالة بعض الوقت.','success')}catch(e){msg('authMsg',e.message,'error')}};
-  $('verifyOtp').onclick=async()=>{try{await confirmation.confirm($('otp').value.trim());msg('authMsg','تم تسجيل الدخول','success')}catch(e){msg('authMsg','كود التحقق غير صحيح أو انتهت صلاحيته.','error')}};
-}
-$('adminLogin')?.addEventListener('click',async()=>{try{await signInWithEmailAndPassword(auth,$('adminEmail').value,$('adminPassword').value);msg('adminMsg','تم تسجيل الدخول. جارٍ التحقق من صلاحية المشرف.','success')}catch(e){msg('adminMsg','تعذر تسجيل الدخول: '+e.message,'error')}});
-$('clientSignOut')?.addEventListener('click',()=>signOut(auth));
-$('adminSignOut')?.addEventListener('click',()=>signOut(auth));
-onAuthStateChanged(auth,async user=>{
-  if($('connectionState'))$('connectionState').textContent=user?'متصل':'غير مسجل';
-  if(appType==='client'){
-    $('auth')?.classList.toggle('hidden',!!user);$('appArea')?.classList.toggle('hidden',!user);
-    if(user){$('profileText').textContent='رقم الحساب: '+(user.phoneNumber||user.uid);loadClientOrders(user.uid)}
-  }
-  if(appType==='driver'){
-    $('driverAuth')?.classList.toggle('hidden',!!user);$('driverArea')?.classList.toggle('hidden',!user);
-    if(user){loadDriver(user.uid)}
-  }
-  if(appType==='admin'){
-    if(!user){$('adminAuth')?.classList.remove('hidden');$('adminArea')?.classList.add('hidden')}
-    else{try{const token=await user.getIdTokenResult(true);if(token.claims.admin===true){$('adminAuth').classList.add('hidden');$('adminArea').classList.remove('hidden');loadAdmin()}else{await signOut(auth);msg('adminMsg','هذا الحساب ليس لديه صلاحية المشرف.','error')}}catch(e){msg('adminMsg',e.message,'error')}}
-  }
-});
-function address(prefix){return ['Gov','Area','Street','Place','Building','Extra'].map(k=>$(prefix+k)?.value?.trim()||'').join('، ')}
-$('orderForm')?.addEventListener('submit',async e=>{e.preventDefault();const b=$('submitOrder');b.disabled=true;try{const data={itemName:$('itemName').value.trim(),itemPrice:Number($('itemPrice').value||0),pickup:{governorate:$('fromGov').value,area:$('fromArea').value,street:$('fromStreet').value,place:$('fromPlace').value,building:$('fromBuilding').value,extra:$('fromExtra').value},dropoff:{governorate:$('toGov').value,area:$('toArea').value,street:$('toStreet').value,place:$('toPlace').value,building:$('toBuilding').value,extra:$('toExtra').value}};const r=await call('createOrder',data);msg('orderMsg','تم إنشاء الطلب رقم '+r.orderId,'success');e.target.reset();}catch(err){msg('orderMsg',err.message,'error')}finally{b.disabled=false}});
-async function loadClientOrders(uid){onValue(ref(db,'orders'),snap=>{const arr=[];snap.forEach(c=>{if(c.val().customerUid===uid)arr.push({id:c.key,...c.val()})});$('ordersList').innerHTML=arr.length?arr.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(o=>`<div class="item"><div><b>طلب ${o.id.slice(0,8)}</b><div class="muted tiny">${o.itemName||''}</div></div><span class="pill">${o.status}</span></div>`).join(''):'لا توجد طلبات بعد.'})}
-$('supportForm')?.addEventListener('submit',async e=>{e.preventDefault();try{await call('sendSupportMessage',{text:$('supportText').value,threadType:'customer_support'});$('supportText').value='';msg('supportMessages','تم إرسال رسالتك للدعم','success')}catch(err){msg('supportMessages',err.message,'error')}});
-$('joinForm')?.addEventListener('submit',async e=>{e.preventDefault();try{await call('submitDriverApplication',{name:$('joinName').value,phone:$('joinPhone').value,address:$('joinAddress').value,vehicle:$('vehicle').value});msg('joinMsg','تم إرسال طلب الانضمام للمشرف.','success');e.target.reset()}catch(err){msg('joinMsg',err.message,'error')}});
-function loadDriver(uid){
- onValue(ref(db,'orders'),snap=>{const available=[];let current=null;snap.forEach(c=>{const o={id:c.key,...c.val()};if(o.status==='available')available.push(o);if(o.driverUid===uid&&!['delivered','cancelled'].includes(o.status))current=o});$('availableList').innerHTML=available.length?available.map(o=>`<div class="item"><div><b>${o.itemName}</b><div class="muted tiny">${o.pickupText||''} ← ${o.dropoffText||''}</div><div class="tiny muted">المسافة: ${o.distanceKm??'بانتظار تحديد المسافة'} كم</div></div><button data-accept="${o.id}">قبول الطلب</button></div>`).join(''):'لا توجد طلبات متاحة.';$('currentOrder').innerHTML=current?`<b>${current.itemName}</b><p class="muted tiny">الحالة: ${current.status}</p><div class="actions">${current.status==='accepted'?`<button data-status="picked_up" data-id="${current.id}">تم الاستلام</button>`:''}${current.status==='picked_up'?`<button data-status="delivered" data-id="${current.id}">تم التسليم</button>`:''}<button class="secondary" data-reject="${current.id}">رفض وإرجاع الطلب</button></div>`:'لا يوجد طلب نشط.';});
- onValue(ref(db,'users/'+uid+'/ledger'),s=>{let debt=0,credit=0;const rows=[];s.forEach(c=>{const v=c.val();rows.push(v);if(v.type==='commission'||v.type==='debit')debt+=Number(v.amount||0);if(v.type==='credit')credit+=Number(v.amount||0)});$('ledgerSummary').innerHTML=`<div><b>${Math.max(0,debt-credit).toFixed(2)} ج</b><small>صافي المديونية</small></div><div><b>${credit.toFixed(2)} ج</b><small>إجمالي الرصيد/الدفعات</small></div><div><b>${rows.length}</b><small>حركات مالية</small></div>`;$('ledgerList').innerHTML=rows.slice(-20).reverse().map(x=>`<div class="item">${x.type} — ${x.amount} جنيه</div>`).join('')});
-}
-document.addEventListener('click',async e=>{const a=e.target.closest('[data-accept]');const s=e.target.closest('[data-status]');const r=e.target.closest('[data-reject]');try{if(a){a.disabled=true;await call('acceptOrder',{orderId:a.dataset.accept});}if(s){s.disabled=true;await call('updateOrderStatus',{orderId:s.dataset.id,status:s.dataset.status});}if(r){r.disabled=true;await call('rejectOrder',{orderId:r.dataset.reject,reason:'رفض المندوب'});}}catch(err){alert(err.message)}});
-$('settlementBtn')?.addEventListener('click',async()=>{try{await call('requestSettlement',{note:$('settlementNote').value});$('settlementNote').value='';alert('تم إرسال طلب التسوية للمشرف')}catch(e){alert(e.message)}});
-$('driverMessageBtn')?.addEventListener('click',async()=>{try{await call('sendSupportMessage',{text:$('driverMessage').value,threadType:'driver_support'});$('driverMessage').value='';alert('تم الإرسال')}catch(e){alert(e.message)}});
-async function loadAdmin(){
- const settings=await call('getAdminSettings');$('firstKm').value=settings.firstKm??15;$('nextKm').value=settings.nextKm??7;$('commission').value=settings.commissionPercent??20;$('debtLimit').value=settings.debtLimit??200;
- onValue(ref(db,'orders'),s=>{const arr=[];s.forEach(c=>arr.push({id:c.key,...c.val()}));$('dashStats').innerHTML=`<div class="stat">${arr.length}<small>إجمالي الطلبات</small></div><div class="stat">${arr.filter(x=>x.status==='available').length}<small>متاحة</small></div><div class="stat">${arr.filter(x=>x.status==='delivered').length}<small>مكتملة</small></div>`;$('adminOrders').innerHTML=arr.map(o=>`<div class="item"><div><b>${o.itemName||'طلب'}</b><div class="muted tiny">${o.id}</div></div><span class="pill">${o.status}</span></div>`).join('')||'لا توجد طلبات';$('recentOrders').innerHTML=$('adminOrders').innerHTML});
- onValue(ref(db,'applications'),s=>{$('driverResults').innerHTML=[...Object.entries(s.val()||{})].map(([id,v])=>`<div class="item"><div><b>${v.name}</b><div class="muted tiny">${v.phone} • ${v.vehicle} • ${v.status}</div></div><button data-approve="${id}">قبول</button></div>`).join('')||'لا توجد طلبات انضمام';});
- onValue(ref(db,'audit'),s=>{$('auditList').innerHTML=Object.values(s.val()||{}).slice(-100).reverse().map(v=>`<div class="item"><div>${v.action}<div class="muted tiny">${v.actorUid} • ${new Date(v.at||0).toLocaleString('ar-EG')}</div></div></div>`).join('')});
-}
-$('saveSettings')?.addEventListener('click',async()=>{try{await call('updateAdminSettings',{firstKm:Number($('firstKm').value),nextKm:Number($('nextKm').value),commissionPercent:Number($('commission').value),debtLimit:Number($('debtLimit').value)});alert('تم حفظ الإعدادات')}catch(e){alert(e.message)}});
-$('postLedger')?.addEventListener('click',async()=>{try{await call('adminLedgerAdjustment',{driverUid:$('ledgerUid').value,amount:Number($('ledgerAmount').value),type:$('ledgerType').value,note:$('ledgerNote').value});alert('تم تسجيل الحركة')}catch(e){alert(e.message)}});
-$('sendBroadcast')?.addEventListener('click',async()=>{try{await call('sendBroadcast',{audience:$('broadcastAudience').value,text:$('broadcastText').value});alert('تم تسجيل الرسالة الجماعية')}catch(e){alert(e.message)}});
-$('searchDriver')?.addEventListener('click',()=>searchByPhone('driver',$('driverSearch').value,'driverResults'));
-$('searchCustomer')?.addEventListener('click',()=>searchByPhone('customer',$('customerSearch').value,'customerResults'));
-async function searchByPhone(role,phone,target){try{const r=await call('adminSearchUser',{role,phone});$(target).textContent=JSON.stringify(r,null,2)}catch(e){$(target).textContent=e.message}}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-approve]');if(b){try{await call('approveDriver',{applicationId:b.dataset.approve});alert('تم قبول المندوب')}catch(err){alert(err.message)}}});
+// Init
+(async () => {
+  await new Promise(r => setTimeout(r, 800));
+  document.getElementById('loader').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('nav').classList.remove('hidden');
+  document.getElementById('btnSound').onclick = () => {
+    soundOn = !soundOn;
+    document.getElementById('btnSound').textContent = soundOn ? '🔔' : '🔕';
+    toast(soundOn ? 'الصوت مفعل' : 'الصوت مغلق');
+  };
+  watchSettings();
+  watchOrders();
+  watchDrivers();
+  watchCustomers();
+  watchChats();
+})();
 
-</script></body></html>
+function watchSettings(){
+  onValue(ref(db, 'settings'), s => {
+    if(s.exists()){
+      settings = {...settings, ...s.val()};
+    } else {
+      set(ref(db, 'settings'), settings);
+    }
+    document.getElementById('setBaseFee').value = settings.baseFee;
+    document.getElementById('setPerKm').value = settings.perKm;
+    document.getElementById('setCommission').value = Math.round(settings.commissionRate * 100);
+    document.getElementById('setMaxDebt').value = settings.maxDebt;
+    document.getElementById('setMaxRejects').value = settings.maxRejectsPerDay;
+  });
+}
+
+document.getElementById('btnSaveSettings').onclick = async () => {
+  const baseFee = parseFloat(document.getElementById('setBaseFee').value);
+  const perKm = parseFloat(document.getElementById('setPerKm').value);
+  const comm = parseFloat(document.getElementById('setCommission').value) / 100;
+  const maxDebt = parseFloat(document.getElementById('setMaxDebt').value);
+  const maxRejects = parseInt(document.getElementById('setMaxRejects').value);
+  if([baseFee, perKm, comm, maxDebt, maxRejects].some(v => isNaN(v))) return toast('تأكد من الأرقام');
+  await set(ref(db, 'settings'), {baseFee, perKm, commissionRate: comm, maxDebt, maxRejectsPerDay: maxRejects});
+  toast('تم حفظ الإعدادات ✅');
+};
+
+// Orders
+let prevOrdersSnap = {};
+function watchOrders(){
+  onValue(ref(db, 'orders'), snap => {
+    allOrders = {};
+    const first = Object.keys(prevOrdersSnap).length === 0;
+    snap.forEach(c => {
+      const o = {id: c.key, ...c.val()};
+      allOrders[c.key] = o;
+      if(!first){
+        const prev = prevOrdersSnap[c.key];
+        if(!prev && o.status === 'pending'){ beep(); toast('طلب جديد 🔔'); }
+        else if(prev && prev.status !== o.status){
+          if(o.status === 'delivered'){ beep(); toast('تم تسليم طلب 🎉'); }
+          else if(o.status === 'cancelled'){ toast('تم إلغاء طلب'); }
+        }
+      }
+    });
+    prevOrdersSnap = {};
+    snap.forEach(c => { prevOrdersSnap[c.key] = {status: c.val().status}; });
+    renderDash();
+    renderOrders();
+    renderDriversList();
+  });
+}
+
+function renderDash(){
+  const orders = Object.values(allOrders);
+  document.getElementById('stOrders').textContent = orders.length;
+  document.getElementById('stPending').textContent = orders.filter(o => o.status === 'pending').length;
+  document.getElementById('stDelivered').textContent = orders.filter(o => o.status === 'delivered').length;
+  document.getElementById('stRevenue').textContent = orders.filter(o => o.status === 'delivered').reduce((s,o) => s + (o.deliveryFee||0), 0).toFixed(0);
+  const drivers = Object.values(allDrivers);
+  document.getElementById('stActiveDrivers').textContent = drivers.filter(d => d.status === 'active').length;
+  const pendingDrivers = drivers.filter(d => d.status === 'pending');
+  document.getElementById('stPendingDrivers').textContent = pendingDrivers.length;
+  const box = document.getElementById('joinRequests');
+  box.innerHTML = '';
+  if(!pendingDrivers.length){ box.innerHTML = '<div class="muted center">لا توجد طلبات انضمام جديدة</div>'; return; }
+  pendingDrivers.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `
+      <div class="top"><b>${d.name}</b><span class="badge b-pending">قيد المراجعة</span></div>
+      <div class="sum"><span>الموبايل</span><span>${d.phone}</span></div>
+      <div class="sum"><span>المركبة</span><span>${d.vehicle||'-'}</span></div>
+      <div class="flex mt">
+        <button class="ok sm" data-approve="${d.phone}">قبول ✅</button>
+        <button class="danger sm" data-reject="${d.phone}">رفض ❌</button>
+      </div>`;
+    el.querySelector('[data-approve]').onclick = async () => {
+      await update(ref(db, 'drivers/' + d.phone), {status: 'active', approvedAt: Date.now()});
+      toast('تم قبول المندوب ✅');
+    };
+    el.querySelector('[data-reject]').onclick = async () => {
+      await update(ref(db, 'drivers/' + d.phone), {status: 'rejected'});
+      toast('تم رفض المندوب');
+    };
+    box.appendChild(el);
+  });
+}
+
+document.getElementById('orderFilters').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('#orderFilters button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  orderFilter = b.dataset.f;
+  renderOrders();
+};
+
+function renderOrders(){
+  const list = document.getElementById('ordersList');
+  list.innerHTML = '';
+  openMapId = null; map = null;
+  let orders = Object.values(allOrders);
+  if(orderFilter !== 'all') orders = orders.filter(o => o.status === orderFilter);
+  orders.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+  if(!orders.length){ list.innerHTML = '<div class="card center muted">لا توجد طلبات</div>'; return; }
+  orders.forEach(o => list.appendChild(renderOrderCard(o)));
+}
+
+function renderOrderCard(o){
+  const el = document.createElement('div');
+  el.className = 'item';
+  el.innerHTML = `
+    <div class="top">
+      <span class="muted" style="font-family:monospace">${o.id}</span>
+      <span class="badge b-${o.status}">${statusNames[o.status]||o.status}</span>
+    </div>
+    <div style="font-size:14px;margin-bottom:4px"><b>العميل:</b> ${o.customer?.name||'-'} — ${o.customer?.phone||'-'}</div>
+    <div style="font-size:14px;margin-bottom:4px"><b>من:</b> ${o.pickup?.region||''}, ${o.pickup?.street||''}, ${o.pickup?.governorate||''}</div>
+    <div style="font-size:14px;margin-bottom:4px"><b>إلى:</b> ${o.delivery?.region||''}, ${o.delivery?.street||''}, ${o.delivery?.governorate||''}</div>
+    <div style="font-size:13px;color:var(--mut);margin:6px 0">${o.items||''}</div>
+    <div class="sum"><span>سعر الطلب</span><span>${o.orderPrice} ج</span></div>
+    <div class="sum"><span>التوصيل (${o.distanceKm||0} كم)</span><span>${o.deliveryFee} ج</span></div>
+    <div class="sum"><span>الإجمالي</span><span>${o.total} ج</span></div>
+    ${o.driverName ? `<div class="sum"><span>المندوب</span><span>${o.driverName} — ${o.driverPhone}</span></div>` : ''}
+    ${o.note ? `<div class="muted mt">📝 ${o.note}</div>` : ''}
+    <div class="flex mt">
+      ${(o.pickup?.lat && o.delivery?.lat) ? `<button class="blue sm" data-map="${o.id}">🗺️ خريطة</button>` : ''}
+      ${(o.status !== 'delivered' && o.status !== 'cancelled') ? `<button class="danger sm" data-cancel="${o.id}">إلغاء الطلب</button>` : ''}
+    </div>
+    <div id="map-${o.id}" class="hidden" style="margin-top:10px;height:240px;border-radius:12px"></div>
+  `;
+  const mb = el.querySelector('[data-map]');
+  if(mb) mb.onclick = () => toggleOrderMap(o.id);
+  const cb = el.querySelector('[data-cancel]');
+  if(cb) cb.onclick = async () => {
+    if(!confirm('إلغاء الطلب؟')) return;
+    await update(ref(db, 'orders/' + o.id), {status:'cancelled', cancelledAt: Date.now()});
+    if(o.driverPhone){
+      const ds = await get(ref(db, 'drivers/' + o.driverPhone));
+      if(ds.exists() && ds.val().currentOrder === o.id){
+        await update(ref(db, 'drivers/' + o.driverPhone), {currentOrder: null});
+      }
+    }
+    toast('تم إلغاء الطلب');
+  };
+  return el;
+}
+
+function toggleOrderMap(orderId){
+  const el = document.getElementById('map-' + orderId);
+  if(!el) return;
+  const isHidden = el.classList.contains('hidden');
+  if(!isHidden){ el.classList.add('hidden'); if(map){ map.remove(); map = null; } openMapId = null; return; }
+  if(openMapId && openMapId !== orderId){
+    const prevEl = document.getElementById('map-' + openMapId);
+    if(prevEl) prevEl.classList.add('hidden');
+  }
+  openMapId = orderId;
+  el.classList.remove('hidden');
+  const o = allOrders[orderId];
+  if(map){ map.remove(); map = null; }
+  map = L.map(el).setView([o.pickup.lat, o.pickup.lng], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution:'© OpenStreetMap'}).addTo(map);
+  L.marker([o.pickup.lat, o.pickup.lng]).addTo(map).bindPopup('الاستلام');
+  L.marker([o.delivery.lat, o.delivery.lng]).addTo(map).bindPopup('التسليم');
+  L.polyline([[o.pickup.lat, o.pickup.lng], [o.delivery.lat, o.delivery.lng]], {color:'#f5b942', weight:4}).addTo(map);
+  map.fitBounds([[o.pickup.lat, o.pickup.lng], [o.delivery.lat, o.delivery.lng]], {padding:[30,30]});
+  setTimeout(() => map && map.invalidateSize(), 150);
+}
+
+// Drivers
+function watchDrivers(){
+  onValue(ref(db, 'drivers'), snap => {
+    allDrivers = {};
+    snap.forEach(c => allDrivers[c.key] = {phone: c.key, ...c.val()});
+    renderDash();
+    renderDriversList();
+    const sp = document.getElementById('searchDriverPhone').value.trim();
+    if(sp && allDrivers[sp]) loadDriverDetails(sp);
+  });
+}
+
+function renderDriversList(){
+  const list = document.getElementById('driversList');
+  if(!list) return;
+  list.innerHTML = '';
+  let drivers = Object.values(allDrivers);
+  drivers.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+  if(!drivers.length){ list.innerHTML = '<div class="card center muted">لا يوجد مناديب</div>'; return; }
+  drivers.forEach(d => {
+    const bal = d.balance || 0;
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `
+      <div class="top">
+        <b>${d.name}</b>
+        <span class="badge b-${d.status}">${driverStatusNames[d.status]||d.status}</span>
+      </div>
+      <div class="sum"><span>الموبايل</span><span>${d.phone}</span></div>
+      <div class="sum"><span>المركبة</span><span>${d.vehicle||'-'}</span></div>
+      <div class="sum"><span>الحساب</span><span style="color:${bal<0?'var(--err)':bal>0?'var(--ok)':'var(--tx)'}">${bal<0 ? `مديونية ${(-bal).toFixed(2)} ج` : bal>0 ? `رصيد زيادة ${bal.toFixed(2)} ج` : '0 ج'}</span></div>
+      <div class="flex mt">
+        <button class="sm ghost" data-view="${d.phone}">🔍 تفاصيل</button>
+        <button class="sm blue" data-chat="${d.phone}">💬 محادثة</button>
+      </div>`;
+    el.querySelector('[data-view]').onclick = () => {
+      document.getElementById('searchDriverPhone').value = d.phone;
+      loadDriverDetails(d.phone);
+      window.scrollTo({top:0,behavior:'smooth'});
+    };
+    el.querySelector('[data-chat]').onclick = () => openChat(d.phone, d.name);
+    list.appendChild(el);
+  });
+}
+
+document.getElementById('btnSearchDriver').onclick = () => {
+  const phone = document.getElementById('searchDriverPhone').value.trim();
+  if(!phone) return toast('اكتب رقم المندوب');
+  loadDriverDetails(phone);
+};
+
+async function loadDriverDetails(phone){
+  const box = document.getElementById('driverDetails');
+  const s = await get(ref(db, 'drivers/' + phone));
+  if(!s.exists()){ box.innerHTML = '<div class="card center muted">مش موجود مندوب بالرقم ده</div>'; return; }
+  const d = {phone, ...s.val()};
+  const orders = Object.values(allOrders).filter(o => o.driverPhone === phone).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const bal = d.balance || 0;
+  const today = new Date().toISOString().slice(0,10);
+  const rejectsToday = d.rejectDate === today ? (d.rejectCount || 0) : 0;
+  box.innerHTML = `
+    <div class="card" style="border-color:var(--gold)">
+      <div class="top">
+        <h2 style="margin:0">${d.name}</h2>
+        <span class="badge b-${d.status}">${driverStatusNames[d.status]||d.status}</span>
+      </div>
+      <div class="sum"><span>الموبايل</span><span>${d.phone}</span></div>
+      <div class="sum"><span>المركبة</span><span>${d.vehicle||'-'}</span></div>
+      <div class="sum"><span>الحساب</span><span style="color:${bal<0?'var(--err)':bal>0?'var(--ok)':'var(--tx)'}">${bal<0 ? `مديونية ${(-bal).toFixed(2)} ج` : bal>0 ? `رصيد زيادة ${bal.toFixed(2)} ج` : '0 ج'}</span></div>
+      <div class="sum"><span>الطلبات المسلمة</span><span>${orders.filter(o=>o.status==='delivered').length}</span></div>
+      <div class="sum"><span>رفض اليوم</span><span>${rejectsToday} / ${settings.maxRejectsPerDay}</span></div>
+      <div class="sum"><span>تاريخ التسجيل</span><span>${d.createdAt ? new Date(d.createdAt).toLocaleDateString('ar-EG') : '-'}</span></div>
+      ${d.currentOrder ? `<div class="sum"><span>أوردر حالي</span><span>${d.currentOrder}</span></div>` : ''}
+      <div class="flex mt">
+        <button class="sm blue" id="dChat">💬 محادثة</button>
+        <button class="sm ghost" id="dAddBalance">➕ إضافة رصيد / سداد</button>
+        <button class="sm ghost" id="dZeroDebt">🧹 تصفير المديونية</button>
+      </div>
+      <div class="flex mt">
+        ${d.status === 'active'
+          ? `<button class="sm danger" id="dToggle">🚫 إيقاف المندوب</button>`
+          : `<button class="sm ok" id="dToggle">✅ تشغيل المندوب</button>`}
+      </div>
+      <div class="mt" style="font-size:13px;color:var(--mut)">عدد أوردراته: ${orders.length}</div>
+      <div id="dOrders" class="mt"></div>
+    </div>`;
+  box.querySelector('#dChat').onclick = () => openChat(phone, d.name);
+  box.querySelector('#dAddBalance').onclick = async () => {
+    const v = prompt('اكتب المبلغ اللي عايز تضيفه/تسدده (بالجنيه). مثال: 50');
+    if(!v || isNaN(parseFloat(v))) return;
+    const amount = parseFloat(v);
+    const ns = await get(ref(db, 'drivers/' + phone));
+    const cur = ns.val().balance || 0;
+    const newBal = Math.round((cur + amount) * 100) / 100;
+    const upd = {balance: newBal};
+    if(newBal > -settings.maxDebt && ns.val().status === 'blocked') upd.status = 'active';
+    await update(ref(db, 'drivers/' + phone), upd);
+    toast('تم تعديل الرصيد ✅');
+    loadDriverDetails(phone);
+  };
+  box.querySelector('#dZeroDebt').onclick = async () => {
+    if(!confirm('تصفير مديونية المندوب؟')) return;
+    const ns = await get(ref(db, 'drivers/' + phone));
+    const upd = {balance: 0};
+    if(ns.val().status === 'blocked') upd.status = 'active';
+    await update(ref(db, 'drivers/' + phone), upd);
+    toast('تم تصفير المديونية ✅');
+    loadDriverDetails(phone);
+  };
+  box.querySelector('#dToggle').onclick = async () => {
+    const target = d.status === 'active' ? 'blocked' : 'active';
+    await update(ref(db, 'drivers/' + phone), {status: target});
+    toast(target === 'active' ? 'تم تشغيل المندوب ✅' : 'تم إيقاف المندوب 🚫');
+    loadDriverDetails(phone);
+  };
+  const dOrders = box.querySelector('#dOrders');
+  if(orders.length){
+    dOrders.innerHTML = '<h3>أوردراته</h3>';
+    orders.slice(0, 20).forEach(o => {
+      const el = document.createElement('div');
+      el.className = 'item';
+      el.innerHTML = `<div class="top"><span class="muted">${o.id}</span><span class="badge b-${o.status}">${statusNames[o.status]}</span></div>
+        <div class="muted" style="font-size:13px">${o.customer?.name||''} — ${o.deliveryFee} ج توصيل</div>`;
+      dOrders.appendChild(el);
+    });
+  }
+}
+
+// Customers
+function watchCustomers(){
+  onValue(ref(db, 'customers'), snap => {
+    allCustomers = {};
+    snap.forEach(c => allCustomers[c.key] = {phone: c.key, ...c.val()});
+    renderCustomers();
+  });
+}
+function renderCustomers(){
+  const list = document.getElementById('customersList');
+  list.innerHTML = '';
+  const customers = Object.values(allCustomers).sort((a,b) => (b.updatedAt||0) - (a.updatedAt||0));
+  if(!customers.length){ list.innerHTML = '<div class="card center muted">لا يوجد عملاء مسجلين</div>'; return; }
+  customers.forEach(c => {
+    const cOrders = Object.values(allOrders).filter(o => o.customer?.phone === c.phone);
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `
+      <div class="top"><b>${c.name}</b><span class="muted">${c.phone}</span></div>
+      <div class="sum"><span>عدد الطلبات</span><span>${cOrders.length}</span></div>
+      <div class="sum"><span>آخر نشاط</span><span>${c.updatedAt ? new Date(c.updatedAt).toLocaleString('ar-EG') : '-'}</span></div>`;
+    list.appendChild(el);
+  });
+}
+
+// Chats
+function watchChats(){
+  onValue(ref(db, 'chats'), snap => {
+    allChats = {};
+    snap.forEach(c => allChats[c.key] = c.val());
+    renderChatsList();
+  });
+}
+function renderChatsList(){
+  const list = document.getElementById('chatsList');
+  list.innerHTML = '';
+  const phones = Object.keys(allChats);
+  if(!phones.length){ list.innerHTML = '<div class="card center muted">لا توجد محادثات</div>'; return; }
+  phones.forEach(phone => {
+    const msgs = allChats[phone]?.messages || {};
+    const arr = Object.values(msgs).sort((a,b) => a.ts - b.ts);
+    const last = arr[arr.length-1];
+    const name = allDrivers[phone]?.name || phone;
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `
+      <div class="top"><b>${name}</b><span class="muted">${phone}</span></div>
+      <div class="muted" style="font-size:13px">${last ? (last.from === 'admin' ? 'أنت: ' : '') + last.text : 'لا رسائل'}</div>
+      <button class="sm blue mt" data-open="${phone}">فتح المحادثة</button>`;
+    el.querySelector('[data-open]').onclick = () => openChat(phone, name);
+    list.appendChild(el);
+  });
+}
+
+function openChat(phone, name){
+  activeChatPhone = phone;
+  document.getElementById('chatTitle').textContent = 'محادثة — ' + (name || phone);
+  document.getElementById('chatModal').classList.remove('hidden');
+  if(unsubChat) unsubChat();
+  unsubChat = onValue(ref(db, 'chats/' + phone + '/messages'), snap => {
+    const box = document.getElementById('chatMessages');
+    box.innerHTML = '';
+    if(!snap.exists()) return;
+    const msgs = [];
+    snap.forEach(c => msgs.push(c.val()));
+    msgs.sort((a,b) => a.ts - b.ts);
+    msgs.forEach(m => {
+      const div = document.createElement('div');
+      div.className = 'msg ' + (m.from === 'admin' ? 'admin' : 'driver');
+      div.textContent = m.text;
+      box.appendChild(div);
+    });
+    box.scrollTop = box.scrollHeight;
+  });
+}
+document.getElementById('chatClose').onclick = () => {
+  document.getElementById('chatModal').classList.add('hidden');
+  activeChatPhone = null;
+  if(unsubChat){ unsubChat(); unsubChat = null; }
+};
+document.getElementById('chatSend').onclick = async () => {
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim();
+  if(!text || !activeChatPhone) return;
+  inp.value = '';
+  await set(ref(db, 'chats/' + activeChatPhone + '/messages/m' + Date.now()), {from: 'admin', text, ts: Date.now()});
+};
+
+// Nav
+document.querySelectorAll('.nav button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.nav button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    ['Dash','Orders','Drivers','Customers','Chats','Settings'].forEach(t => document.getElementById('tab' + t).classList.toggle('hidden', t !== b.dataset.tab));
+  };
+});
+</script>
+</body>
+</html>
